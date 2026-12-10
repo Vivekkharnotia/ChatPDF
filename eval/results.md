@@ -9,10 +9,10 @@
 | Setup | Hit@1 | Hit@3 | Hit@6 | MRR | Avg latency |
 |---|---|---|---|---|---|
 | BM25 only | 85.7% | 91.8% | 93.9% | 0.893 | 0 ms |
-| Dense only | 95.9% | 100.0% | 100.0% | 0.976 | 126 ms |
-| Hybrid (RRF) | 91.8% | 95.9% | 100.0% | 0.949 | 127 ms |
-| Hybrid + rerank | 95.9% | 100.0% | 100.0% | 0.976 | 3365 ms |
-| Hybrid + mmarco-mMiniLMv2-L12-H384-v1 | 93.9% | 95.9% | 95.9% | 0.949 | 372 ms |
+| Dense only | 95.9% | 100.0% | 100.0% | 0.976 | 178 ms |
+| Hybrid (RRF) | 91.8% | 95.9% | 100.0% | 0.949 | 177 ms |
+| Hybrid + rerank | 95.9% | 100.0% | 100.0% | 0.976 | 6883 ms |
+| Hybrid + mmarco-mMiniLMv2-L12-H384-v1 | 93.9% | 95.9% | 95.9% | 0.949 | 685 ms |
 
 ### Hit@1 by question type
 
@@ -35,7 +35,7 @@
 | Generator | Contains the right answer | Citation points to the right page | Refuses unanswerable | Wrongly refuses answerable |
 |---|---|---|---|---|
 | Extractive (no LLM) | 89.8% | 93.9% | 5.0% | 0.0% |
-| Groq LLM | 93.9% | 100.0% | 95.0% | 4.1% |
+| Groq LLM | 95.9% | 100.0% | 100.0% | 4.1% |
 
 ## Tuning sweeps
 
