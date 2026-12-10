@@ -42,7 +42,7 @@ BM25 only,ar3,كم تنتج محطة الساحل الشرقي لتحلية ال
 BM25 only,ar4,What is the storage capacity of the Wadi Al Noor dam?,,solar_farm_report_2024.pdf,3
 BM25 only,ar5,How much rain fell in 2024 according to the water report?,5,solar_farm_report_2024.pdf,1
 BM25 only,ar6,What is the target for water network losses by 2030?,2,solar_farm_report_2024.pdf,2
-BM25 only,ar7,ما مدة الضمان؟,,,
+BM25 only,ar7,ما مدة الضمان؟,1,warranty_certificate_scan_ar.pdf,1
 BM25 only,ar8,How long is the air conditioner warranty?,,employee_handbook.pdf,1
 Dense only,hb1,How many days of paid annual leave do employees get?,1,employee_handbook.pdf,2
 Dense only,hb2,How many unused leave days can be carried forward to next year?,1,employee_handbook.pdf,2
@@ -87,8 +87,8 @@ Dense only,ar3,كم تنتج محطة الساحل الشرقي لتحلية ا�
 Dense only,ar4,What is the storage capacity of the Wadi Al Noor dam?,1,water_resources_report_ar.pdf,1
 Dense only,ar5,How much rain fell in 2024 according to the water report?,1,water_resources_report_ar.pdf,1
 Dense only,ar6,What is the target for water network losses by 2030?,1,water_resources_report_ar.pdf,2
-Dense only,ar7,ما مدة الضمان؟,,employee_handbook.pdf,3
-Dense only,ar8,How long is the air conditioner warranty?,,employee_handbook.pdf,3
+Dense only,ar7,ما مدة الضمان؟,1,warranty_certificate_scan_ar.pdf,1
+Dense only,ar8,How long is the air conditioner warranty?,4,employee_handbook.pdf,3
 Hybrid (RRF),hb1,How many days of paid annual leave do employees get?,1,employee_handbook.pdf,2
 Hybrid (RRF),hb2,How many unused leave days can be carried forward to next year?,1,employee_handbook.pdf,2
 Hybrid (RRF),hb3,When is a medical certificate required for sick leave?,1,employee_handbook.pdf,2
@@ -132,8 +132,8 @@ Hybrid (RRF),ar3,كم تنتج محطة الساحل الشرقي لتحلية �
 Hybrid (RRF),ar4,What is the storage capacity of the Wadi Al Noor dam?,4,solar_farm_report_2024.pdf,3
 Hybrid (RRF),ar5,How much rain fell in 2024 according to the water report?,2,solar_farm_report_2024.pdf,1
 Hybrid (RRF),ar6,What is the target for water network losses by 2030?,1,water_resources_report_ar.pdf,2
-Hybrid (RRF),ar7,ما مدة الضمان؟,,employee_handbook.pdf,3
-Hybrid (RRF),ar8,How long is the air conditioner warranty?,,employee_handbook.pdf,1
+Hybrid (RRF),ar7,ما مدة الضمان؟,1,warranty_certificate_scan_ar.pdf,1
+Hybrid (RRF),ar8,How long is the air conditioner warranty?,5,employee_handbook.pdf,1
 Hybrid + rerank,hb1,How many days of paid annual leave do employees get?,1,employee_handbook.pdf,2
 Hybrid + rerank,hb2,How many unused leave days can be carried forward to next year?,1,employee_handbook.pdf,2
 Hybrid + rerank,hb3,When is a medical certificate required for sick leave?,1,employee_handbook.pdf,2
@@ -150,7 +150,7 @@ Hybrid + rerank,hb13,How long is the probation period?,1,employee_handbook.pdf,3
 Hybrid + rerank,pl1,What is the price of Gizmo Pro?,1,price_list_2025.pdf,1
 Hybrid + rerank,pl2,How many Gizmo Max units are in stock?,1,price_list_2025.pdf,1
 Hybrid + rerank,pl3,What is the SKU of the Gizmo Dock?,1,price_list_2025.pdf,1
-Hybrid + rerank,pl4,Which product is out of stock?,3,price_list_2025.pdf,2
+Hybrid + rerank,pl4,Which product is out of stock?,2,price_list_2025.pdf,2
 Hybrid + rerank,pl5,How much does express delivery to Europe cost?,1,price_list_2025.pdf,2
 Hybrid + rerank,pl6,How long does standard shipping to the Middle East take?,1,price_list_2025.pdf,2
 Hybrid + rerank,pl7,What refund do I get for an opened item?,1,price_list_2025.pdf,2
