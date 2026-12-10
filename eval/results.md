@@ -9,10 +9,10 @@
 | Setup | Hit@1 | Hit@3 | Hit@6 | MRR | Avg latency |
 |---|---|---|---|---|---|
 | BM25 only | 85.7% | 91.8% | 93.9% | 0.893 | 0 ms |
-| Dense only | 95.9% | 100.0% | 100.0% | 0.976 | 126 ms |
-| Hybrid (RRF) | 91.8% | 95.9% | 100.0% | 0.949 | 126 ms |
-| Hybrid + rerank | 95.9% | 100.0% | 100.0% | 0.976 | 3314 ms |
-| Hybrid + mmarco-mMiniLMv2-L12-H384-v1 | 91.8% | 95.9% | 95.9% | 0.939 | 381 ms |
+| Dense only | 95.9% | 100.0% | 100.0% | 0.976 | 198 ms |
+| Hybrid (RRF) | 91.8% | 95.9% | 100.0% | 0.949 | 199 ms |
+| Hybrid + rerank | 95.9% | 100.0% | 100.0% | 0.976 | 7114 ms |
+| Hybrid + mmarco-mMiniLMv2-L12-H384-v1 | 91.8% | 95.9% | 95.9% | 0.939 | 734 ms |
 
 ### Hit@1 by question type
 
@@ -30,7 +30,7 @@
 |---|---|---|
 | Hybrid + rerank, floor 0.1 | 60.0% | 8.2% |
 
-## Answers end to end (app defaults: hybrid, no reranker, floor 0.35)
+## Answers end to end (app defaults: dense, no reranker, floor 0.35)
 
 | Generator | Contains the right answer | Citation points to the right page | Refuses unanswerable | Wrongly refuses answerable |
 |---|---|---|---|---|
