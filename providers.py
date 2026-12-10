@@ -15,7 +15,7 @@ REQUEST_TIMEOUT = int(os.environ.get("REQUEST_TIMEOUT", 60))
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2")
 OLLAMA_NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", 8192))
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")  # llama-3.1-8b-instant was shut down on 16 Aug 2026
 TOGETHER_MODEL = os.environ.get("TOGETHER_MODEL", "mistralai/Mixtral-8x7B-Instruct-v0.1")
 HF_MODEL = os.environ.get("HF_MODEL", "meta-llama/Llama-3.1-8B-Instruct")
 MAX_CONTEXT_CHARS = int(os.environ.get("MAX_CONTEXT_CHARS", 14000))
@@ -146,6 +146,8 @@ def stream_groq(prompt: str, context: str, api_key: str) -> Generator[str, None,
             "messages": _build_messages(prompt, context),
             "temperature": TEMPERATURE,
             "max_tokens": 1024,
+            # gpt-oss models reason before answering; keep that short so the answer fits in max_tokens
+            **({"reasoning_effort": "low"} if GROQ_MODEL.startswith("openai/gpt-oss") else {}),
         },
     )
 
