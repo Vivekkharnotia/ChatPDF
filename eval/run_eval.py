@@ -150,6 +150,37 @@ def main() -> None:
                 "correct_refusals": refused_unans / len(unanswerable),
                 "false_refusals": refused_ans / len(answerable)}
 
+    # Tuning data: how the defaults were chosen (written to results.json and a sweep section)
+    sweep = None
+    if model is not None:
+        sweep = {"bm25_weight": [], "floors": {}, "top_scores": {}}
+        for w in (1.0, 0.5, 0.3, 0.0):
+            for rr_name, rr in (("hybrid", None), ("hybrid+rerank", reranker)):
+                if rr_name == "hybrid+rerank" and reranker is None:
+                    continue
+                ranks, cross = [], []
+                for q in answerable:
+                    r = hit_rank(search(store, model, q["q"], K, hybrid=True, reranker=rr, bm25_weight=w), q["doc"], q["page"])
+                    ranks.append(r)
+                    if "cross" in q["tags"]:
+                        cross.append(r == 0)
+                sweep["bm25_weight"].append({"setup": rr_name, "w": w, "hit@1": sum(r == 0 for r in ranks) / len(ranks),
+                                             "hit@6": sum(r is not None for r in ranks) / len(ranks),
+                                             "cross@1": sum(cross) / len(cross)})
+        for name, rr in (("dense cosine", None), ("rerank probability", reranker)):
+            if rr is None and name != "dense cosine":
+                continue
+            top = {}
+            for q in questions:
+                res = search(store, model, q["q"], K, hybrid=True, reranker=rr)
+                top[q["id"]] = max((r["score"] for r in res), default=0.0)  # app refuses when nothing clears the floor
+            sweep["top_scores"][name] = top
+            grid = [round(0.30 + 0.05 * i, 2) for i in range(9)] if rr is None else [0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
+            sweep["floors"][name] = [{"floor": f,
+                                      "correct_refusals": sum(top[q["id"]] < f for q in unanswerable) / len(unanswerable),
+                                      "false_refusals": sum(top[q["id"]] < f for q in answerable) / len(answerable)}
+                                     for f in grid]
+
     # Answer quality (extractive fallback, and optionally an LLM) on the best available setup
     answers = {}
     best_fn = list(configs.values())[-1]
@@ -198,10 +229,18 @@ def main() -> None:
     md += ["\n## Answers (best retrieval setup)\n", "| Generator | Contains the right answer | Citation points to the right page |", "|---|---|---|"]
     for g, a in answers.items():
         md.append(f"| {g} | {pct(a['correct'])} | {pct(a['citation_accuracy']) if a['citation_accuracy'] is not None else '–'} |")
+    if sweep:
+        md += ["\n## Tuning sweeps\n", "Keyword (BM25) weight in the fusion; dense always counts 1.0.\n",
+               "| Setup | BM25 weight | Hit@1 | Hit@6 | Cross-language Hit@1 |", "|---|---|---|---|---|"]
+        for r in sweep["bm25_weight"]:
+            md.append(f"| {r['setup']} | {r['w']} | {pct(r['hit@1'])} | {pct(r['hit@6'])} | {pct(r['cross@1'])} |")
+        for name, rows_f in sweep["floors"].items():
+            md += [f"\nEvidence floor on the top result's {name}:\n", "| Floor | Correct refusals | False refusals |", "|---|---|---|"]
+            md += [f"| {r['floor']} | {pct(r['correct_refusals'])} | {pct(r['false_refusals'])} |" for r in rows_f]
     out = "\n".join(md) + "\n"
     (HERE / "results.md").write_text(out, encoding="utf-8")
     (HERE / "results.json").write_text(json.dumps({"retrieval": rows, "abstention": abst, "answers": answers,
-                                                   "model": model_name}, indent=2), encoding="utf-8")
+                                                   "sweep": sweep, "model": model_name}, indent=2), encoding="utf-8")
     with open(HERE / "per_question.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(per_q[0].keys()))
         w.writeheader()
