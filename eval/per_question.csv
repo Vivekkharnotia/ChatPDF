@@ -233,7 +233,7 @@ Hybrid + mmarco-mMiniLMv2-L12-H384-v1,iv2,Who supplied the office chairs?,1,scan
 Hybrid + mmarco-mMiniLMv2-L12-H384-v1,iv3,How much GST was charged on the invoice?,1,scanned_invoice_4471.pdf,1
 Hybrid + mmarco-mMiniLMv2-L12-H384-v1,iv4,When is the invoice payment due?,1,scanned_invoice_4471.pdf,1
 Hybrid + mmarco-mMiniLMv2-L12-H384-v1,ar1,كم بلغ إجمالي هطول الأمطار في عام 2024؟,1,water_resources_report_ar.pdf,1
-Hybrid + mmarco-mMiniLMv2-L12-H384-v1,ar2,ما هي السعة التخزينية لسد وادي النور؟,2,solar_farm_report_2024.pdf,1
+Hybrid + mmarco-mMiniLMv2-L12-H384-v1,ar2,ما هي السعة التخزينية لسد وادي النور؟,1,water_resources_report_ar.pdf,1
 Hybrid + mmarco-mMiniLMv2-L12-H384-v1,ar3,كم تنتج محطة الساحل الشرقي لتحلية المياه يوميًا؟,1,water_resources_report_ar.pdf,2
 Hybrid + mmarco-mMiniLMv2-L12-H384-v1,ar4,What is the storage capacity of the Wadi Al Noor dam?,1,water_resources_report_ar.pdf,1
 Hybrid + mmarco-mMiniLMv2-L12-H384-v1,ar5,How much rain fell in 2024 according to the water report?,1,water_resources_report_ar.pdf,1
