@@ -476,6 +476,9 @@ def file_hash(data: bytes) -> str:
 
 def load_embedding_model() -> SentenceTransformer:
     model = SentenceTransformer(EMBEDDING_MODEL_NAME)
+    if os.environ.get("EMBEDDING_DTYPE", "bfloat16") == "bfloat16":  # deploy: halves RAM (~1.1 GB) for Streamlit Cloud
+        import torch
+        model = model.to(torch.bfloat16)
     model.max_seq_length = min(model.max_seq_length or 512, 512)  # chunks are ~220 words; caps CPU cost
     return model
 
@@ -485,10 +488,8 @@ def load_reranker() -> CrossEncoder:
 
 
 def _embed(model: SentenceTransformer, texts: List[str]) -> np.ndarray:
-    return np.asarray(
-        model.encode(texts, batch_size=16, normalize_embeddings=True, show_progress_bar=False),
-        dtype="float32",
-    )
+    emb = model.encode(texts, batch_size=16, normalize_embeddings=True, show_progress_bar=False, convert_to_tensor=True)
+    return np.ascontiguousarray(emb.float().cpu().numpy(), dtype="float32")  # works for bfloat16 models too
 
 
 def build_indexes(store: RAGStore, model: SentenceTransformer) -> int:
