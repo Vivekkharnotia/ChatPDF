@@ -23,7 +23,7 @@ from rank_bm25 import BM25Okapi
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
 EMBEDDING_MODEL_NAME = os.environ.get("EMBEDDING_MODEL", "BAAI/bge-m3")
-RERANKER_MODEL_NAME = os.environ.get("RERANKER_MODEL", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
+RERANKER_MODEL_NAME = os.environ.get("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
 CHUNK_SIZE = int(os.environ.get("CHUNK_SIZE", 220))
 CHUNK_OVERLAP = int(os.environ.get("CHUNK_OVERLAP", 40))
 OCR_LANGUAGES = os.environ.get("OCR_LANGUAGES", "eng+ara")
@@ -542,7 +542,7 @@ def search(
     ranked = sorted(fused, key=fused.get, reverse=True)
 
     if reranker is not None:
-        candidates = ranked[: max(k * 3, 20)]
+        candidates = ranked[: max(k * 2, 12)]
         scores = reranker.predict([(query, store.index_text(i)) for i in candidates], show_progress_bar=False)
         probs = np.asarray(scores, dtype="float64")
         if probs.min() < 0 or probs.max() > 1:  # raw logits (models without a sigmoid head)
