@@ -38,6 +38,8 @@ FLOOR_RERANK = 0.10       # app default with the reranker on
 
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFKC", s or "").lower()
+    s = re.sub(r"[\u2010-\u2015\u2212]", "-", s)  # typographic dashes ('6‑9 days') count as '-'
+    s = re.sub(r"[\u064B-\u0652\u0640]", "", s)  # ignore Arabic diacritics and tatweel
     return re.sub(r"\s+", " ", s)
 
 
@@ -256,7 +258,7 @@ def main() -> None:
             if not ok:
                 print(f"  wrong [{gname}] {q['id']} :: {ans[:140]!r}")
             if gname != "Extractive (no LLM)":
-                time.sleep(1.0)
+                time.sleep(2.5)
         right_ref = 0
         for q in unanswerable:
             res = pipeline(q["q"])
@@ -266,7 +268,7 @@ def main() -> None:
             if not refused(ans):
                 print(f"  answered-unanswerable [{gname}] {q['id']} :: {ans[:140]!r}")
             if gname != "Extractive (no LLM)":
-                time.sleep(1.0)
+                time.sleep(2.5)
         answers[gname] = {"correct": correct / len(answerable),
                           "citation_accuracy": (cited_right / n_cited) if n_cited else None,
                           "correct_refusals": right_ref / len(unanswerable),
