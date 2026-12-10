@@ -33,7 +33,7 @@ from rag import RAGStore, build_indexes, chunk_blocks, extract_pdf, file_hash, s
 
 K = 6                     # app default "Number of Results"
 FLOOR_DENSE = 0.35        # app default "Minimum Relevance"
-FLOOR_RERANK = 0.15       # app default with the reranker on
+FLOOR_RERANK = 0.10       # app default with the reranker on
 
 
 def norm(s: str) -> str:
@@ -73,6 +73,20 @@ def bm25_search(store: RAGStore, query: str, k: int) -> list[dict]:
              "score": float(scores[i])} for i in order]
 
 
+class CachedReranker:
+    """Memoise cross-encoder scores: the sweeps ask the same (query, passage) pairs many times."""
+
+    def __init__(self, model):
+        self.model, self.cache = model, {}
+
+    def predict(self, pairs, **kw):
+        todo = [p for p in dict.fromkeys(map(tuple, pairs)) if p not in self.cache]
+        if todo:
+            for p, sc in zip(todo, self.model.predict(todo, **kw)):
+                self.cache[p] = float(sc)
+        return np.array([self.cache[tuple(p)] for p in pairs])
+
+
 def pct(x: float) -> str:
     return f"{100 * x:.1f}%"
 
@@ -102,7 +116,7 @@ def main() -> None:
         model = rag.load_embedding_model()
         build_indexes(store, model)
         if not args.no_rerank:
-            reranker = rag.load_reranker()
+            reranker = CachedReranker(rag.load_reranker())
     print(f"Indexed {len(store.documents)} PDFs → {len(store.chunks)} chunks in {time.time() - t0:.1f}s")
 
     configs = {"BM25 only": lambda q: bm25_search(store, q, K)}
@@ -113,7 +127,7 @@ def main() -> None:
             configs["Hybrid + rerank"] = lambda q: search(store, model, q, K, hybrid=True, reranker=reranker)
         if args.extra_reranker:
             from sentence_transformers import CrossEncoder
-            reranker2 = CrossEncoder(args.extra_reranker, max_length=512)
+            reranker2 = CachedReranker(CrossEncoder(args.extra_reranker, max_length=512))
             short = args.extra_reranker.split("/")[-1]
             configs[f"Hybrid + {short}"] = lambda q: search(store, model, q, K, hybrid=True, reranker=reranker2)
 
@@ -164,18 +178,19 @@ def main() -> None:
     if model is not None:
         sweep = {"bm25_weight": [], "floors": {}, "top_scores": {}}
         for w in (1.0, 0.5, 0.3, 0.0):
-            for rr_name, rr in (("hybrid", None), ("hybrid+rerank", reranker)):
-                if rr_name == "hybrid+rerank" and reranker is None:
-                    continue
-                ranks, cross = [], []
+            for rr_name, rr in (("hybrid", None),):
+                ranks, cross, exact = [], [], []
                 for q in answerable:
                     r = hit_rank(search(store, model, q["q"], K, hybrid=True, reranker=rr, bm25_weight=w), q["doc"], q["page"])
                     ranks.append(r)
                     if "cross" in q["tags"]:
                         cross.append(r == 0)
+                    if "exact" in q["tags"]:
+                        exact.append(r == 0)
                 sweep["bm25_weight"].append({"setup": rr_name, "w": w, "hit@1": sum(r == 0 for r in ranks) / len(ranks),
                                              "hit@6": sum(r is not None for r in ranks) / len(ranks),
-                                             "cross@1": sum(cross) / len(cross)})
+                                             "cross@1": sum(cross) / len(cross),
+                                             "exact@1": sum(exact) / len(exact) if exact else None})
         for name, rr in (("dense cosine", None), ("rerank probability", reranker),
                          (f"{args.extra_reranker.split('/')[-1]} probability", reranker2)):
             if rr is None and name != "dense cosine":
@@ -264,7 +279,7 @@ def main() -> None:
           "| Setup | Hit@1 | Hit@3 | Hit@6 | MRR | Avg latency |", "|---|---|---|---|---|---|"]
     for r in rows:
         md.append(f"| {r['config']} | {pct(r['hit@1'])} | {pct(r['hit@3'])} | {pct(r['hit@6'])} | {r['mrr']:.3f} | {r['latency_ms']:.0f} ms |")
-    tags = ["text", "table", "ocr", "en", "ar", "cross", "paraphrase"]
+    tags = ["text", "table", "ocr", "en", "ar", "cross", "paraphrase", "exact"]
     md += ["\n### Hit@1 by question type\n", "| Setup | " + " | ".join(tags) + " |", "|---" * (len(tags) + 1) + "|"]
     for r in rows:
         md.append(f"| {r['config']} | " + " | ".join(pct(r["by_tag"][t]) if t in r["by_tag"] else "–" for t in tags) + " |")
@@ -279,9 +294,9 @@ def main() -> None:
                   f"| {pct(a['correct_refusals'])} | {pct(a['false_refusals'])} |")
     if sweep:
         md += ["\n## Tuning sweeps\n", "Keyword (BM25) weight in the fusion; dense always counts 1.0.\n",
-               "| Setup | BM25 weight | Hit@1 | Hit@6 | Cross-language Hit@1 |", "|---|---|---|---|---|"]
+               "| Setup | BM25 weight | Hit@1 | Hit@6 | Cross-language Hit@1 | Exact-code Hit@1 |", "|---|---|---|---|---|---|"]
         for r in sweep["bm25_weight"]:
-            md.append(f"| {r['setup']} | {r['w']} | {pct(r['hit@1'])} | {pct(r['hit@6'])} | {pct(r['cross@1'])} |")
+            md.append(f"| {r['setup']} | {r['w']} | {pct(r['hit@1'])} | {pct(r['hit@6'])} | {pct(r['cross@1'])} | {pct(r['exact@1']) if r['exact@1'] is not None else '–'} |")
         for name, rows_f in sweep["floors"].items():
             md += [f"\nEvidence floor on the top result's {name}:\n", "| Floor | Correct refusals | False refusals |", "|---|---|---|"]
             md += [f"| {r['floor']} | {pct(r['correct_refusals'])} | {pct(r['false_refusals'])} |" for r in rows_f]
