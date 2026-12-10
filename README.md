@@ -102,18 +102,23 @@ ChatPDF/
 
 ## Evaluation
 
-Measured on a fixed test set: 7 PDFs (English prose, price tables, a scanned invoice, Arabic text and an Arabic scan) and 53 labelled questions, 8 of them deliberately unanswerable. Every number below comes from [`eval/run_eval.py`](eval/run_eval.py), which runs on GitHub Actions ([`eval.yml`](.github/workflows/eval.yml)). Full tables: [`eval/results.md`](eval/results.md).
+Measured on a fixed test set: 7 PDFs (English prose, price tables, a scanned invoice, Arabic text and an Arabic scan) and 69 labelled questions. 49 have an answer on a known page; 20 deliberately don't (most are near misses, such as the dam's *building cost* when the report gives only its capacity). Every number comes from [`eval/run_eval.py`](eval/run_eval.py), which runs on GitHub Actions ([`eval.yml`](.github/workflows/eval.yml)). Full tables and tuning sweeps: [`eval/results.md`](eval/results.md).
 
-| Retrieval setup | Hit@1 | Hit@6 | MRR |
-|---|---|---|---|
-| BM25 only (keywords) | 84.4% | 93.3% | 0.882 |
-| Dense only (bge-m3) | 95.6% | 100.0% | 0.972 |
-| Hybrid (RRF) | 88.9% | 100.0% | 0.932 |
-| Hybrid + cross-encoder rerank | 93.3% | 95.6% | 0.944 |
+| Retrieval setup | Right page first (Hit@1) | Right page in top 3 | MRR | Latency (CPU) |
+|---|---|---|---|---|
+| BM25 only (keywords) | 85.7% | 91.8% | 0.893 | <1 ms |
+| **Dense only (bge-m3), app default** | **95.9%** | **100%** | **0.976** | ~0.2 s |
+| Hybrid (RRF, BM25 weight 0.5) | 91.8% | 95.9% | 0.949 | ~0.2 s |
+| Dense/hybrid + bge-reranker-v2-m3 | 95.9% | 100% | 0.976 | several s |
 
-- **Answers:** the extractive (no-LLM) answer contains the right fact for 88.9% of answerable questions, and citations point to the correct page 97.6% of the time.
-- **A bug the eval caught:** Arabic lines OCR'd from scanned PDFs came back reversed (`نامض ةداهش` instead of `شهادة ضمان`), so questions about Arabic scans never found their page. After the fix, Arabic Hit@1 went from 75% to 100% and dense Hit@6 from 95.6% to 100%.
-- **Known weak spots:** refusing unanswerable questions works only 62.5% of the time at the default evidence floor, and hybrid fusion loses to dense alone on cross-language (English question, Arabic document) queries. Both are next on the list.
+**What the evaluation changed**
+
+1. **Arabic scans came back reversed.** Tesseract stores Arabic OCR text in visual order, so `شهادة ضمان` was extracted as `نامض ةداهش`. Fixed in `extract_pdf`. Arabic Hit@1: 75% → 100%.
+2. **The lam-alef ligature broke Arabic words.** The text layer gave `خالل` for `خلال` and `األمطار` for `الأمطار`. Fixed by reading character positions and swapping the zero-width alef back after the lam. Digits glued to Arabic words (`عام142`) are separated too.
+3. **The old reranker made results worse.** `mmarco-mMiniLMv2` dropped Hit@1 to 91.8% and Arabic to 50%. It was replaced by `bge-reranker-v2-m3`.
+4. **Keyword search pulled answers to the wrong page.** At equal weight it scored 25% on cross-language questions (English question, Arabic PDF). Halving its weight doubled that, and dense alone did better still, even on exact codes like SKUs and email addresses (100% for both). Dense is now the default; hybrid stays as an option.
+
+**Still open:** a similarity floor can't reliably detect unanswerable questions. The best reranker floor refuses 60% of them while wrongly refusing 8% of real ones (see the sweep in `results.md`). Refusal therefore relies on the LLM being instructed to answer only from the sources. That is measured by `run_eval.py --llm groq` and runs in CI once a `GROQ_API_KEY` repository secret is set. One word in the Arabic scan (`سنتان`) is misread by Tesseract itself, which is why one Arabic OCR question still misses.
 
 ## Tech Stack
 
