@@ -104,21 +104,33 @@ ChatPDF/
 
 Measured on a fixed test set: 7 PDFs (English prose, price tables, a scanned invoice, Arabic text and an Arabic scan) and 69 labelled questions. 49 have an answer on a known page; 20 deliberately don't (most are near misses, such as the dam's *building cost* when the report gives only its capacity). Every number comes from [`eval/run_eval.py`](eval/run_eval.py), which runs on GitHub Actions ([`eval.yml`](.github/workflows/eval.yml)). Full tables and tuning sweeps: [`eval/results.md`](eval/results.md).
 
-| Retrieval setup | Right page first (Hit@1) | Right page in top 3 | MRR | Latency (CPU) |
+**Answers end to end** (app defaults: dense retrieval, k = 6, floor 0.35)
+
+| Generator | Right answer | Cites the right page | Refuses unanswerable | Wrongly refuses |
+|---|---|---|---|---|
+| **Groq `openai/gpt-oss-20b`** | **95.9%** | **100%** | **100%** | 4.1% |
+| Extractive fallback (no LLM) | 89.8% | 93.9% | 5.0% | 0% |
+
+The only two LLM misses are questions about the Arabic scan where Tesseract misreads the key word (`سنتان`). There the LLM refuses instead of guessing. LLM output varies a little from run to run (one earlier run answered one near-miss question).
+
+**Retrieval**
+
+| Setup | Right page first (Hit@1) | Right page in top 3 | MRR | Latency (CPU) |
 |---|---|---|---|---|
 | BM25 only (keywords) | 85.7% | 91.8% | 0.893 | <1 ms |
 | **Dense only (bge-m3), app default** | **95.9%** | **100%** | **0.976** | ~0.2 s |
 | Hybrid (RRF, BM25 weight 0.5) | 91.8% | 95.9% | 0.949 | ~0.2 s |
-| Dense/hybrid + bge-reranker-v2-m3 | 95.9% | 100% | 0.976 | several s |
+| Hybrid + bge-reranker-v2-m3 | 95.9% | 100% | 0.976 | several s |
 
-**What the evaluation changed**
+**Bugs and wrong defaults the evaluation found and fixed**
 
-1. **Arabic scans came back reversed.** Tesseract stores Arabic OCR text in visual order, so `شهادة ضمان` was extracted as `نامض ةداهش`. Fixed in `extract_pdf`. Arabic Hit@1: 75% → 100%.
-2. **The lam-alef ligature broke Arabic words.** The text layer gave `خالل` for `خلال` and `األمطار` for `الأمطار`. Fixed by reading character positions and swapping the zero-width alef back after the lam. Digits glued to Arabic words (`عام142`) are separated too.
-3. **The old reranker made results worse.** `mmarco-mMiniLMv2` dropped Hit@1 to 91.8% and Arabic to 50%. It was replaced by `bge-reranker-v2-m3`.
-4. **Keyword search pulled answers to the wrong page.** At equal weight it scored 25% on cross-language questions (English question, Arabic PDF). Halving its weight doubled that, and dense alone did better still, even on exact codes like SKUs and email addresses (100% for both). Dense is now the default; hybrid stays as an option.
+1. **Groq was broken.** `llama-3.1-8b-instant` was shut down on 16 Aug 2026 and every request returned 404. ChatPDF now uses `openai/gpt-oss-20b`.
+2. **Non-English answers were garbled.** Groq and Ollama stream without a charset, so Arabic answers (and even `26 weeks`, which uses a narrow no-break space) were decoded as Latin-1 mojibake. Streams are now forced to UTF-8.
+3. **Arabic numbers landed in the wrong place.** Right-to-left text came out in content-stream order (`.2023 ملم في عام 142 … 186 بلغ`), so the LLM quoted the wrong figures. Arabic lines are now rebuilt from glyph positions. Separately, the lam-alef ligature (`خالل` → `خلال`) and reversed OCR of Arabic scans (`نامض ةداهش` → `شهادة ضمان`) were fixed. Arabic Hit@1 went from 75% to 100%.
+4. **The old reranker hurt results.** `mmarco-mMiniLMv2` lowered Hit@1 and Arabic accuracy. It was replaced by `bge-reranker-v2-m3`.
+5. **Keyword fusion pulled answers to the wrong page.** At equal weight it scored 25% on cross-language questions. Dense alone did better on every question type, including exact codes like SKUs and email addresses, so dense is now the default and hybrid stays as an option.
 
-**Still open:** a similarity floor can't reliably detect unanswerable questions. The best reranker floor refuses 60% of them while wrongly refusing 8% of real ones (see the sweep in `results.md`). Refusal therefore relies on the LLM being instructed to answer only from the sources. That is measured by `run_eval.py --llm groq` and runs in CI once a `GROQ_API_KEY` repository secret is set. One word in the Arabic scan (`سنتان`) is misread by Tesseract itself, which is why one Arabic OCR question still misses.
+**What a similarity floor can't do:** no floor separates answerable from unanswerable questions cleanly (the best refuses 60% of unanswerable while losing 6% of real ones; see the sweeps). Refusal comes from the LLM being told to answer only from the numbered sources, and the table above shows that it works.
 
 ## Tech Stack
 
