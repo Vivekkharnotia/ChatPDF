@@ -226,7 +226,10 @@ def main() -> None:
             for attempt in range(4):
                 try:
                     return "".join(stream_groq(q, ctx, key))
-                except Exception as e:  # rate limits: back off and retry
+                except Exception as e:  # rate limits / transient errors: back off and retry
+                    code = getattr(getattr(e, "response", None), "status_code", None)
+                    if code is not None and 400 <= code < 500 and code != 429:
+                        sys.exit(f"Groq request failed ({e}). Check GROQ_API_KEY and GROQ_MODEL.")
                     print(f"  groq retry {attempt + 1}: {e}")
                     time.sleep(10 * (attempt + 1))
             return ""
