@@ -1,0 +1,181 @@
+config,id,question,rank,top_doc,top_page
+BM25 only,hb1,How many days of paid annual leave do employees get?,1,employee_handbook.pdf,2
+BM25 only,hb2,How many unused leave days can be carried forward to next year?,1,employee_handbook.pdf,2
+BM25 only,hb3,When is a medical certificate required for sick leave?,1,employee_handbook.pdf,2
+BM25 only,hb4,How long is parental leave for the primary caregiver?,1,employee_handbook.pdf,2
+BM25 only,hb5,What are the core working hours?,1,employee_handbook.pdf,1
+BM25 only,hb6,How many days a week can I work from home?,1,employee_handbook.pdf,3
+BM25 only,hb7,How much is the home office allowance?,1,employee_handbook.pdf,3
+BM25 only,hb8,Within how many days must expenses be submitted?,1,employee_handbook.pdf,4
+BM25 only,hb9,Which expense claims need a director's approval?,1,employee_handbook.pdf,4
+BM25 only,hb10,What is the daily meal allowance on business trips?,1,employee_handbook.pdf,4
+BM25 only,hb11,Where can I report harassment confidentially?,1,employee_handbook.pdf,5
+BM25 only,hb12,By when must new joiners finish the security training?,1,employee_handbook.pdf,5
+BM25 only,hb13,How long is the probation period?,1,employee_handbook.pdf,3
+BM25 only,pl1,What is the price of Gizmo Pro?,1,price_list_2025.pdf,1
+BM25 only,pl2,How many Gizmo Max units are in stock?,1,price_list_2025.pdf,1
+BM25 only,pl3,What is the SKU of the Gizmo Dock?,1,price_list_2025.pdf,1
+BM25 only,pl4,Which product is out of stock?,1,price_list_2025.pdf,1
+BM25 only,pl5,How much does express delivery to Europe cost?,1,price_list_2025.pdf,2
+BM25 only,pl6,How long does standard shipping to the Middle East take?,1,price_list_2025.pdf,2
+BM25 only,pl7,What refund do I get for an opened item?,1,price_list_2025.pdf,2
+BM25 only,pl8,Are the prices including tax?,1,price_list_2025.pdf,1
+BM25 only,sf1,What was the total installed solar capacity in 2024?,1,solar_farm_report_2024.pdf,1
+BM25 only,sf2,How much electricity did the solar farms generate in 2024?,2,solar_farm_report_2024.pdf,1
+BM25 only,sf3,What was the capacity utilisation factor?,1,solar_farm_report_2024.pdf,2
+BM25 only,sf4,Which month had the highest generation?,1,solar_farm_report_2024.pdf,2
+BM25 only,sf5,How often are the solar panels cleaned?,,solar_farm_report_2024.pdf,1
+BM25 only,sf6,When will the battery storage system be commissioned?,1,solar_farm_report_2024.pdf,3
+BM25 only,sf7,Which is the largest solar site?,1,solar_farm_report_2024.pdf,1
+BM25 only,cj1,How many seagrass meadows were surveyed?,1,coastal_ecology_journal.pdf,1
+BM25 only,cj2,By how much did seagrass area recover?,1,coastal_ecology_journal.pdf,1
+BM25 only,cj3,What was the dominant seagrass species?,1,coastal_ecology_journal.pdf,1
+BM25 only,cj4,How many dugong feeding trails were counted in 2024?,1,coastal_ecology_journal.pdf,2
+BM25 only,cj5,Why did the meadows near Rameswaram not recover?,1,coastal_ecology_journal.pdf,2
+BM25 only,iv1,What is the total due on invoice 4471?,1,scanned_invoice_4471.pdf,1
+BM25 only,iv2,Who supplied the office chairs?,2,employee_handbook.pdf,3
+BM25 only,iv3,How much GST was charged on the invoice?,1,scanned_invoice_4471.pdf,1
+BM25 only,iv4,When is the invoice payment due?,1,scanned_invoice_4471.pdf,1
+BM25 only,ar1,كم بلغ إجمالي هطول الأمطار في عام 2024؟,1,water_resources_report_ar.pdf,1
+BM25 only,ar2,ما هي السعة التخزينية لسد وادي النور؟,1,water_resources_report_ar.pdf,1
+BM25 only,ar3,كم تنتج محطة الساحل الشرقي لتحلية المياه يوميًا؟,1,water_resources_report_ar.pdf,2
+BM25 only,ar4,What is the storage capacity of the Wadi Al Noor dam?,,solar_farm_report_2024.pdf,3
+BM25 only,ar5,How much rain fell in 2024 according to the water report?,5,solar_farm_report_2024.pdf,1
+BM25 only,ar6,What is the target for water network losses by 2030?,2,solar_farm_report_2024.pdf,2
+BM25 only,ar7,ما مدة الضمان؟,,,
+BM25 only,ar8,How long is the air conditioner warranty?,,employee_handbook.pdf,1
+Dense only,hb1,How many days of paid annual leave do employees get?,1,employee_handbook.pdf,2
+Dense only,hb2,How many unused leave days can be carried forward to next year?,1,employee_handbook.pdf,2
+Dense only,hb3,When is a medical certificate required for sick leave?,1,employee_handbook.pdf,2
+Dense only,hb4,How long is parental leave for the primary caregiver?,1,employee_handbook.pdf,2
+Dense only,hb5,What are the core working hours?,1,employee_handbook.pdf,1
+Dense only,hb6,How many days a week can I work from home?,1,employee_handbook.pdf,3
+Dense only,hb7,How much is the home office allowance?,1,employee_handbook.pdf,3
+Dense only,hb8,Within how many days must expenses be submitted?,1,employee_handbook.pdf,4
+Dense only,hb9,Which expense claims need a director's approval?,1,employee_handbook.pdf,4
+Dense only,hb10,What is the daily meal allowance on business trips?,1,employee_handbook.pdf,4
+Dense only,hb11,Where can I report harassment confidentially?,1,employee_handbook.pdf,5
+Dense only,hb12,By when must new joiners finish the security training?,1,employee_handbook.pdf,5
+Dense only,hb13,How long is the probation period?,1,employee_handbook.pdf,3
+Dense only,pl1,What is the price of Gizmo Pro?,1,price_list_2025.pdf,1
+Dense only,pl2,How many Gizmo Max units are in stock?,1,price_list_2025.pdf,1
+Dense only,pl3,What is the SKU of the Gizmo Dock?,1,price_list_2025.pdf,1
+Dense only,pl4,Which product is out of stock?,1,price_list_2025.pdf,1
+Dense only,pl5,How much does express delivery to Europe cost?,1,price_list_2025.pdf,2
+Dense only,pl6,How long does standard shipping to the Middle East take?,1,price_list_2025.pdf,2
+Dense only,pl7,What refund do I get for an opened item?,1,price_list_2025.pdf,2
+Dense only,pl8,Are the prices including tax?,1,price_list_2025.pdf,1
+Dense only,sf1,What was the total installed solar capacity in 2024?,1,solar_farm_report_2024.pdf,1
+Dense only,sf2,How much electricity did the solar farms generate in 2024?,2,solar_farm_report_2024.pdf,1
+Dense only,sf3,What was the capacity utilisation factor?,1,solar_farm_report_2024.pdf,2
+Dense only,sf4,Which month had the highest generation?,1,solar_farm_report_2024.pdf,2
+Dense only,sf5,How often are the solar panels cleaned?,1,solar_farm_report_2024.pdf,2
+Dense only,sf6,When will the battery storage system be commissioned?,1,solar_farm_report_2024.pdf,3
+Dense only,sf7,Which is the largest solar site?,1,solar_farm_report_2024.pdf,1
+Dense only,cj1,How many seagrass meadows were surveyed?,1,coastal_ecology_journal.pdf,1
+Dense only,cj2,By how much did seagrass area recover?,1,coastal_ecology_journal.pdf,1
+Dense only,cj3,What was the dominant seagrass species?,1,coastal_ecology_journal.pdf,1
+Dense only,cj4,How many dugong feeding trails were counted in 2024?,1,coastal_ecology_journal.pdf,2
+Dense only,cj5,Why did the meadows near Rameswaram not recover?,1,coastal_ecology_journal.pdf,2
+Dense only,iv1,What is the total due on invoice 4471?,1,scanned_invoice_4471.pdf,1
+Dense only,iv2,Who supplied the office chairs?,1,scanned_invoice_4471.pdf,1
+Dense only,iv3,How much GST was charged on the invoice?,1,scanned_invoice_4471.pdf,1
+Dense only,iv4,When is the invoice payment due?,1,scanned_invoice_4471.pdf,1
+Dense only,ar1,كم بلغ إجمالي هطول الأمطار في عام 2024؟,1,water_resources_report_ar.pdf,1
+Dense only,ar2,ما هي السعة التخزينية لسد وادي النور؟,1,water_resources_report_ar.pdf,1
+Dense only,ar3,كم تنتج محطة الساحل الشرقي لتحلية المياه يوميًا؟,1,water_resources_report_ar.pdf,2
+Dense only,ar4,What is the storage capacity of the Wadi Al Noor dam?,1,water_resources_report_ar.pdf,1
+Dense only,ar5,How much rain fell in 2024 according to the water report?,1,water_resources_report_ar.pdf,1
+Dense only,ar6,What is the target for water network losses by 2030?,1,water_resources_report_ar.pdf,2
+Dense only,ar7,ما مدة الضمان؟,,employee_handbook.pdf,3
+Dense only,ar8,How long is the air conditioner warranty?,,employee_handbook.pdf,3
+Hybrid (RRF),hb1,How many days of paid annual leave do employees get?,1,employee_handbook.pdf,2
+Hybrid (RRF),hb2,How many unused leave days can be carried forward to next year?,1,employee_handbook.pdf,2
+Hybrid (RRF),hb3,When is a medical certificate required for sick leave?,1,employee_handbook.pdf,2
+Hybrid (RRF),hb4,How long is parental leave for the primary caregiver?,1,employee_handbook.pdf,2
+Hybrid (RRF),hb5,What are the core working hours?,1,employee_handbook.pdf,1
+Hybrid (RRF),hb6,How many days a week can I work from home?,1,employee_handbook.pdf,3
+Hybrid (RRF),hb7,How much is the home office allowance?,1,employee_handbook.pdf,3
+Hybrid (RRF),hb8,Within how many days must expenses be submitted?,1,employee_handbook.pdf,4
+Hybrid (RRF),hb9,Which expense claims need a director's approval?,1,employee_handbook.pdf,4
+Hybrid (RRF),hb10,What is the daily meal allowance on business trips?,1,employee_handbook.pdf,4
+Hybrid (RRF),hb11,Where can I report harassment confidentially?,1,employee_handbook.pdf,5
+Hybrid (RRF),hb12,By when must new joiners finish the security training?,1,employee_handbook.pdf,5
+Hybrid (RRF),hb13,How long is the probation period?,1,employee_handbook.pdf,3
+Hybrid (RRF),pl1,What is the price of Gizmo Pro?,1,price_list_2025.pdf,1
+Hybrid (RRF),pl2,How many Gizmo Max units are in stock?,1,price_list_2025.pdf,1
+Hybrid (RRF),pl3,What is the SKU of the Gizmo Dock?,1,price_list_2025.pdf,1
+Hybrid (RRF),pl4,Which product is out of stock?,1,price_list_2025.pdf,1
+Hybrid (RRF),pl5,How much does express delivery to Europe cost?,1,price_list_2025.pdf,2
+Hybrid (RRF),pl6,How long does standard shipping to the Middle East take?,1,price_list_2025.pdf,2
+Hybrid (RRF),pl7,What refund do I get for an opened item?,1,price_list_2025.pdf,2
+Hybrid (RRF),pl8,Are the prices including tax?,1,price_list_2025.pdf,1
+Hybrid (RRF),sf1,What was the total installed solar capacity in 2024?,1,solar_farm_report_2024.pdf,1
+Hybrid (RRF),sf2,How much electricity did the solar farms generate in 2024?,2,solar_farm_report_2024.pdf,1
+Hybrid (RRF),sf3,What was the capacity utilisation factor?,1,solar_farm_report_2024.pdf,2
+Hybrid (RRF),sf4,Which month had the highest generation?,1,solar_farm_report_2024.pdf,2
+Hybrid (RRF),sf5,How often are the solar panels cleaned?,2,solar_farm_report_2024.pdf,1
+Hybrid (RRF),sf6,When will the battery storage system be commissioned?,1,solar_farm_report_2024.pdf,3
+Hybrid (RRF),sf7,Which is the largest solar site?,1,solar_farm_report_2024.pdf,1
+Hybrid (RRF),cj1,How many seagrass meadows were surveyed?,1,coastal_ecology_journal.pdf,1
+Hybrid (RRF),cj2,By how much did seagrass area recover?,1,coastal_ecology_journal.pdf,1
+Hybrid (RRF),cj3,What was the dominant seagrass species?,1,coastal_ecology_journal.pdf,1
+Hybrid (RRF),cj4,How many dugong feeding trails were counted in 2024?,1,coastal_ecology_journal.pdf,2
+Hybrid (RRF),cj5,Why did the meadows near Rameswaram not recover?,1,coastal_ecology_journal.pdf,2
+Hybrid (RRF),iv1,What is the total due on invoice 4471?,1,scanned_invoice_4471.pdf,1
+Hybrid (RRF),iv2,Who supplied the office chairs?,1,scanned_invoice_4471.pdf,1
+Hybrid (RRF),iv3,How much GST was charged on the invoice?,1,scanned_invoice_4471.pdf,1
+Hybrid (RRF),iv4,When is the invoice payment due?,1,scanned_invoice_4471.pdf,1
+Hybrid (RRF),ar1,كم بلغ إجمالي هطول الأمطار في عام 2024؟,1,water_resources_report_ar.pdf,1
+Hybrid (RRF),ar2,ما هي السعة التخزينية لسد وادي النور؟,1,water_resources_report_ar.pdf,1
+Hybrid (RRF),ar3,كم تنتج محطة الساحل الشرقي لتحلية المياه يوميًا؟,1,water_resources_report_ar.pdf,2
+Hybrid (RRF),ar4,What is the storage capacity of the Wadi Al Noor dam?,4,solar_farm_report_2024.pdf,3
+Hybrid (RRF),ar5,How much rain fell in 2024 according to the water report?,2,solar_farm_report_2024.pdf,1
+Hybrid (RRF),ar6,What is the target for water network losses by 2030?,1,water_resources_report_ar.pdf,2
+Hybrid (RRF),ar7,ما مدة الضمان؟,,employee_handbook.pdf,3
+Hybrid (RRF),ar8,How long is the air conditioner warranty?,,employee_handbook.pdf,1
+Hybrid + rerank,hb1,How many days of paid annual leave do employees get?,1,employee_handbook.pdf,2
+Hybrid + rerank,hb2,How many unused leave days can be carried forward to next year?,1,employee_handbook.pdf,2
+Hybrid + rerank,hb3,When is a medical certificate required for sick leave?,1,employee_handbook.pdf,2
+Hybrid + rerank,hb4,How long is parental leave for the primary caregiver?,1,employee_handbook.pdf,2
+Hybrid + rerank,hb5,What are the core working hours?,1,employee_handbook.pdf,1
+Hybrid + rerank,hb6,How many days a week can I work from home?,1,employee_handbook.pdf,3
+Hybrid + rerank,hb7,How much is the home office allowance?,1,employee_handbook.pdf,3
+Hybrid + rerank,hb8,Within how many days must expenses be submitted?,1,employee_handbook.pdf,4
+Hybrid + rerank,hb9,Which expense claims need a director's approval?,1,employee_handbook.pdf,4
+Hybrid + rerank,hb10,What is the daily meal allowance on business trips?,1,employee_handbook.pdf,4
+Hybrid + rerank,hb11,Where can I report harassment confidentially?,1,employee_handbook.pdf,5
+Hybrid + rerank,hb12,By when must new joiners finish the security training?,1,employee_handbook.pdf,5
+Hybrid + rerank,hb13,How long is the probation period?,1,employee_handbook.pdf,3
+Hybrid + rerank,pl1,What is the price of Gizmo Pro?,1,price_list_2025.pdf,1
+Hybrid + rerank,pl2,How many Gizmo Max units are in stock?,1,price_list_2025.pdf,1
+Hybrid + rerank,pl3,What is the SKU of the Gizmo Dock?,1,price_list_2025.pdf,1
+Hybrid + rerank,pl4,Which product is out of stock?,3,price_list_2025.pdf,2
+Hybrid + rerank,pl5,How much does express delivery to Europe cost?,1,price_list_2025.pdf,2
+Hybrid + rerank,pl6,How long does standard shipping to the Middle East take?,1,price_list_2025.pdf,2
+Hybrid + rerank,pl7,What refund do I get for an opened item?,1,price_list_2025.pdf,2
+Hybrid + rerank,pl8,Are the prices including tax?,1,price_list_2025.pdf,1
+Hybrid + rerank,sf1,What was the total installed solar capacity in 2024?,1,solar_farm_report_2024.pdf,1
+Hybrid + rerank,sf2,How much electricity did the solar farms generate in 2024?,1,solar_farm_report_2024.pdf,2
+Hybrid + rerank,sf3,What was the capacity utilisation factor?,1,solar_farm_report_2024.pdf,2
+Hybrid + rerank,sf4,Which month had the highest generation?,1,solar_farm_report_2024.pdf,2
+Hybrid + rerank,sf5,How often are the solar panels cleaned?,1,solar_farm_report_2024.pdf,2
+Hybrid + rerank,sf6,When will the battery storage system be commissioned?,1,solar_farm_report_2024.pdf,3
+Hybrid + rerank,sf7,Which is the largest solar site?,1,solar_farm_report_2024.pdf,1
+Hybrid + rerank,cj1,How many seagrass meadows were surveyed?,1,coastal_ecology_journal.pdf,1
+Hybrid + rerank,cj2,By how much did seagrass area recover?,1,coastal_ecology_journal.pdf,1
+Hybrid + rerank,cj3,What was the dominant seagrass species?,1,coastal_ecology_journal.pdf,1
+Hybrid + rerank,cj4,How many dugong feeding trails were counted in 2024?,1,coastal_ecology_journal.pdf,2
+Hybrid + rerank,cj5,Why did the meadows near Rameswaram not recover?,1,coastal_ecology_journal.pdf,2
+Hybrid + rerank,iv1,What is the total due on invoice 4471?,1,scanned_invoice_4471.pdf,1
+Hybrid + rerank,iv2,Who supplied the office chairs?,1,scanned_invoice_4471.pdf,1
+Hybrid + rerank,iv3,How much GST was charged on the invoice?,1,scanned_invoice_4471.pdf,1
+Hybrid + rerank,iv4,When is the invoice payment due?,1,scanned_invoice_4471.pdf,1
+Hybrid + rerank,ar1,كم بلغ إجمالي هطول الأمطار في عام 2024؟,1,water_resources_report_ar.pdf,1
+Hybrid + rerank,ar2,ما هي السعة التخزينية لسد وادي النور؟,1,water_resources_report_ar.pdf,1
+Hybrid + rerank,ar3,كم تنتج محطة الساحل الشرقي لتحلية المياه يوميًا؟,1,water_resources_report_ar.pdf,2
+Hybrid + rerank,ar4,What is the storage capacity of the Wadi Al Noor dam?,1,water_resources_report_ar.pdf,1
+Hybrid + rerank,ar5,How much rain fell in 2024 according to the water report?,1,water_resources_report_ar.pdf,1
+Hybrid + rerank,ar6,What is the target for water network losses by 2030?,1,water_resources_report_ar.pdf,2
+Hybrid + rerank,ar7,ما مدة الضمان؟,,employee_handbook.pdf,2
+Hybrid + rerank,ar8,How long is the air conditioner warranty?,,price_list_2025.pdf,2
