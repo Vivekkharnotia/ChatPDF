@@ -30,7 +30,7 @@ OCR_LANGUAGES = os.environ.get("OCR_LANGUAGES", "eng+ara")
 DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
 STORE_VERSION = 2
 RRF_K = 60
-BM25_WEIGHT = float(os.environ.get("BM25_WEIGHT", "1.0"))  # keyword vote in the fusion (dense = 1.0)
+BM25_WEIGHT = float(os.environ.get("BM25_WEIGHT", "0.5"))  # keyword vote in the fusion (dense = 1.0)
 
 
 # ==================== TEXT NORMALIZATION ====================

@@ -83,6 +83,7 @@ def main() -> None:
     ap.add_argument("--questions", default=str(HERE / "questions.json"))
     ap.add_argument("--bm25-only", action="store_true", help="skip the embedding model (offline smoke test)")
     ap.add_argument("--no-rerank", action="store_true", help="skip the cross-encoder configuration")
+    ap.add_argument("--extra-reranker", default="", help="also evaluate this cross-encoder, e.g. BAAI/bge-reranker-v2-m3")
     ap.add_argument("--llm", choices=["none", "groq"], default="none", help="also generate answers with an LLM")
     args = ap.parse_args()
 
@@ -90,6 +91,7 @@ def main() -> None:
     answerable = [q for q in questions if q["doc"]]
     unanswerable = [q for q in questions if not q["doc"]]
 
+    reranker2 = None
     t0 = time.time()
     store = build_store(Path(args.corpus))
     model = reranker = None
@@ -109,6 +111,11 @@ def main() -> None:
         configs["Hybrid (RRF)"] = lambda q: search(store, model, q, K, hybrid=True)
         if reranker is not None:
             configs["Hybrid + rerank"] = lambda q: search(store, model, q, K, hybrid=True, reranker=reranker)
+        if args.extra_reranker:
+            from sentence_transformers import CrossEncoder
+            reranker2 = CrossEncoder(args.extra_reranker, max_length=512)
+            short = args.extra_reranker.split("/")[-1]
+            configs[f"Hybrid + {short}"] = lambda q: search(store, model, q, K, hybrid=True, reranker=reranker2)
 
     rows, per_q = [], []
     for name, fn in configs.items():
@@ -121,6 +128,8 @@ def main() -> None:
             ranks.append(r)
             for tag in q["tags"]:
                 tag_hits[tag].append(r == 0)
+            if r != 0:
+                print(f"  miss [{name}] {q['id']} rank={'-' if r is None else r + 1} top={res[0]['doc'] + ' p' + str(res[0]['page']) if res else 'none'} :: {q['q']}")
             per_q.append({"config": name, "id": q["id"], "question": q["q"], "rank": "" if r is None else r + 1,
                           "top_doc": res[0]["doc"] if res else "", "top_page": res[0]["page"] if res else ""})
         n = len(ranks)
@@ -167,7 +176,8 @@ def main() -> None:
                 sweep["bm25_weight"].append({"setup": rr_name, "w": w, "hit@1": sum(r == 0 for r in ranks) / len(ranks),
                                              "hit@6": sum(r is not None for r in ranks) / len(ranks),
                                              "cross@1": sum(cross) / len(cross)})
-        for name, rr in (("dense cosine", None), ("rerank probability", reranker)):
+        for name, rr in (("dense cosine", None), ("rerank probability", reranker),
+                         (f"{args.extra_reranker.split('/')[-1]} probability", reranker2)):
             if rr is None and name != "dense cosine":
                 continue
             top = {}
@@ -181,33 +191,68 @@ def main() -> None:
                                       "false_refusals": sum(top[q["id"]] < f for q in answerable) / len(answerable)}
                                      for f in grid]
 
-    # Answer quality (extractive fallback, and optionally an LLM) on the best available setup
+    # Answers end to end, through the app's default pipeline (hybrid, no reranker, default floor):
+    # does the answer contain the fact, cite the right page, and refuse when the PDFs don't say?
     answers = {}
-    best_fn = list(configs.values())[-1]
     from providers import NOT_FOUND, build_context, simple_local_answer  # noqa: E402
+    if model is not None:
+        def pipeline(q):
+            return search(store, model, q, K, hybrid=True, min_score=FLOOR_DENSE)
+    else:
+        pipeline = configs["BM25 only"]
     gens = {"Extractive (no LLM)": lambda q, ctx: simple_local_answer(q, ctx)}
     if args.llm == "groq":
         from providers import stream_groq
         key = os.environ.get("GROQ_API_KEY", "")
         if not key:
             sys.exit("Set GROQ_API_KEY to use --llm groq")
-        gens["Groq LLM"] = lambda q, ctx: "".join(stream_groq(q, ctx, key))
+
+        def groq(q, ctx):
+            for attempt in range(4):
+                try:
+                    return "".join(stream_groq(q, ctx, key))
+                except Exception as e:  # rate limits: back off and retry
+                    print(f"  groq retry {attempt + 1}: {e}")
+                    time.sleep(10 * (attempt + 1))
+            return ""
+        gens["Groq LLM"] = groq
+
+    def refused(ans: str) -> bool:
+        a = norm(ans)
+        return norm(NOT_FOUND) in a or "couldn't find" in a or "could not find" in a or "not mentioned" in a
+
     for gname, gen in gens.items():
-        correct = cited_right = n_cited = 0
+        correct = cited_right = n_cited = false_ref = 0
         for q in answerable:
-            res = best_fn(q["q"])
+            res = pipeline(q["q"])
             ctx, used = build_context(res)
             ans = gen(q["q"], ctx) if ctx else NOT_FOUND
-            correct += answer_ok(ans, q["answer"])
+            ok = answer_ok(ans, q["answer"])
+            correct += ok
+            false_ref += refused(ans) and not ok
             nums = {int(m) for m in re.findall(r"\[(\d+)\]", ans)}
             if nums:
                 n_cited += 1
                 cited_right += any(1 <= m <= len(res) and res[m - 1]["doc"] == q["doc"] and res[m - 1]["page"] == q["page"]
                                    for m in nums)
+            if not ok:
+                print(f"  wrong [{gname}] {q['id']} :: {ans[:140]!r}")
             if gname != "Extractive (no LLM)":
-                time.sleep(0.4)
+                time.sleep(1.0)
+        right_ref = 0
+        for q in unanswerable:
+            res = pipeline(q["q"])
+            ctx, used = build_context(res)
+            ans = gen(q["q"], ctx) if ctx else NOT_FOUND
+            right_ref += refused(ans)
+            if not refused(ans):
+                print(f"  answered-unanswerable [{gname}] {q['id']} :: {ans[:140]!r}")
+            if gname != "Extractive (no LLM)":
+                time.sleep(1.0)
         answers[gname] = {"correct": correct / len(answerable),
-                          "citation_accuracy": (cited_right / n_cited) if n_cited else None}
+                          "citation_accuracy": (cited_right / n_cited) if n_cited else None,
+                          "correct_refusals": right_ref / len(unanswerable),
+                          "false_refusals": false_ref / len(answerable)}
 
     # ---- report ----
     model_name = getattr(rag, "EMBEDDING_MODEL_NAME", "?") if model is not None else "none (BM25 only)"
@@ -226,9 +271,12 @@ def main() -> None:
     if abst:
         md += ["\n## Honest abstention (evidence floor)\n", "| Setup | Correct refusals (unanswerable) | False refusals (answerable) |",
                "|---|---|---|", f"| {abst['setup']} | {pct(abst['correct_refusals'])} | {pct(abst['false_refusals'])} |"]
-    md += ["\n## Answers (best retrieval setup)\n", "| Generator | Contains the right answer | Citation points to the right page |", "|---|---|---|"]
+    md += ["\n## Answers end to end (app defaults: hybrid, no reranker, floor " + str(FLOOR_DENSE) + ")\n",
+           "| Generator | Contains the right answer | Citation points to the right page | Refuses unanswerable | Wrongly refuses answerable |",
+           "|---|---|---|---|---|"]
     for g, a in answers.items():
-        md.append(f"| {g} | {pct(a['correct'])} | {pct(a['citation_accuracy']) if a['citation_accuracy'] is not None else '–'} |")
+        md.append(f"| {g} | {pct(a['correct'])} | {pct(a['citation_accuracy']) if a['citation_accuracy'] is not None else '–'} "
+                  f"| {pct(a['correct_refusals'])} | {pct(a['false_refusals'])} |")
     if sweep:
         md += ["\n## Tuning sweeps\n", "Keyword (BM25) weight in the fusion; dense always counts 1.0.\n",
                "| Setup | BM25 weight | Hit@1 | Hit@6 | Cross-language Hit@1 |", "|---|---|---|---|---|"]
