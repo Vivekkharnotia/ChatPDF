@@ -122,11 +122,27 @@ def _table_markdown(rows: List[List[Optional[str]]]) -> str:
     return "\n".join(lines)
 
 
+_ARABIC_LETTER = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
+_LTR_RUN = re.compile(r"[0-9A-Za-z][0-9A-Za-z.,:/%-]*[0-9A-Za-z]|[0-9A-Za-z]")
+
+
+def _fix_rtl_ocr_line(line: str) -> str:
+    """Tesseract's OCR text layer stores Arabic lines in visual (left-to-right) order, so extraction
+    returns them reversed. Put mostly-Arabic OCR lines back into logical order, keeping
+    numbers and Latin words (which are already left-to-right) the right way round."""
+    letters = [ch for ch in line if ch.isalpha()]
+    if not letters or sum(bool(_ARABIC_LETTER.match(ch)) for ch in letters) / len(letters) < 0.5:
+        return line
+    return _LTR_RUN.sub(lambda m: m.group(0)[::-1], line[::-1])
+
+
 def _join_lines(lines: List[str], ocr: bool) -> str:
     """Join a block's lines into one paragraph; keep line-end hyphens attached; drop OCR speckle lines."""
     out = ""
     for line in lines:
         line = clean_text(line)
+        if ocr:
+            line = _fix_rtl_ocr_line(line)
         if not line or (ocr and sum(ch.isalnum() for ch in line) < 3):
             continue
         out = out + line if out.endswith("-") else f"{out} {line}" if out else line
