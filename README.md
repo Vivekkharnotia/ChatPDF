@@ -122,7 +122,7 @@ Measured on a fixed test set: 7 PDFs (English prose, price tables, a scanned inv
 | UI | Streamlit (with `st.write_stream`) |
 | PDF parsing | PyMuPDF (+ Tesseract OCR, optional) |
 | Embeddings | sentence-transformers (`BAAI/bge-m3`) |
-| Reranker (optional) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` |
+| Reranker (optional) | `BAAI/bge-reranker-v2-m3` |
 | Dense index | FAISS (CPU, inner-product) |
 | Sparse index | rank-bm25 |
 | LLMs | Ollama · Groq · HuggingFace · Together AI · local extractive |
@@ -182,7 +182,7 @@ Open the URL Streamlit prints (typically `http://localhost:8501`).
    - *Groq / HF / Together* for cloud free tiers (paste key or set env var).
    - *Simple Extraction* needs nothing.
 2. Upload one or more PDFs — the app chunks, embeds, and builds both indexes.
-3. Hybrid search (dense + BM25 via RRF) is on by default; enable **Rerank** for extra precision. **Minimum Relevance** is the evidence floor — below it the app says it couldn't find the answer.
+3. Dense retrieval is the default (it scored best in `eval/`); tick **Hybrid search** to also fuse in BM25 keyword ranking; enable **Rerank** for the most accurate results (slow without a GPU). **Minimum Relevance** is the evidence floor — below it the app says it couldn't find the answer.
 4. (Optional) Pick a subset of documents under **Limit to documents**.
 5. Ask away (English or Arabic). Answers stream live with `[n]` citations, a **Sources** line (document + page), and an expandable source viewer.
 6. **Save Index** to keep the work between sessions — reload it later from the sidebar.
@@ -204,7 +204,8 @@ All settings are optional. Sidebar input wins; environment variable (or `.env`, 
 | `OLLAMA_NUM_CTX` | Ollama context window (tokens) | `8192` |
 | `GROQ_MODEL` / `TOGETHER_MODEL` / `HF_MODEL` | Cloud model overrides | see `.env.example` |
 | `EMBEDDING_MODEL` | sentence-transformers model name | `BAAI/bge-m3` |
-| `RERANKER_MODEL` | Cross-encoder used when *Rerank* is on | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` |
+| `RERANKER_MODEL` | Cross-encoder used when *Rerank* is on | `BAAI/bge-reranker-v2-m3` |
+| `BM25_WEIGHT` | Weight of the keyword ranking in the fusion (dense = 1.0) | `0.5` |
 | `CHUNK_SIZE` | Max words per chunk | `220` |
 | `CHUNK_OVERLAP` | Words shared between adjacent chunks of the same section | `40` |
 | `MAX_CONTEXT_CHARS` | Max characters of sources sent to the LLM | `14000` |

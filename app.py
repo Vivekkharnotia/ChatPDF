@@ -288,8 +288,9 @@ with st.sidebar:
     st.markdown("### 🎯 Retrieval")
     use_hybrid = st.checkbox(
         "Hybrid search (BM25 + dense, RRF)",
-        value=True,
-        help="Fuse keyword (BM25) and semantic rankings with Reciprocal Rank Fusion — better for names, codes and numbers.",
+        value=False,
+        help="Also fuse in keyword (BM25) ranking. Off by default: on the eval/ test set dense retrieval alone scored "
+             "higher, including on exact codes. Try it for keyword-heavy documents.",
     )
     use_reranker = st.checkbox(
         "Rerank with cross-encoder",
