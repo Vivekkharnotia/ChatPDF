@@ -43,8 +43,13 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", " ", s)
 
 
+_NUM_WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve "
+                                                "thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
+
+
 def answer_ok(text: str, expected: list[str]) -> bool:
     t = norm(text).replace(",", "")
+    t = re.sub(r"\b(" + "|".join(_NUM_WORDS) + r")\b", lambda m: m.group(0) + " " + _NUM_WORDS[m.group(0)], t)
     return all(norm(e).replace(",", "") in t for e in expected)
 
 

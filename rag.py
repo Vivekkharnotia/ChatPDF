@@ -158,6 +158,32 @@ def _span_text(span: dict) -> str:
     return "".join(out)
 
 
+def _line_logical_text(line: dict) -> Optional[str]:
+    """Rebuild a mostly-Arabic line from glyph positions instead of content-stream order.
+
+    PDF producers (and Tesseract's OCR layer) store right-to-left text in varying orders, so
+    numbers end up in the wrong place ('.2023 ملم في عام 142 ... 186 بلغ'). Positions don't lie:
+    sort glyphs left-to-right (visual order), then convert visual to logical order for an RTL line.
+    The lam-alef ligature is kept as one unit. Returns None for lines that aren't mostly Arabic."""
+    chars = [c for s in line["spans"] for c in s["chars"]]
+    letters = [c["c"] for c in chars if c["c"].isalpha()]
+    if not letters or sum(bool(_ARABIC_LETTER.match(ch)) for ch in letters) / len(letters) < 0.5:
+        return None
+    units, i = [], 0
+    while i < len(chars):
+        c = chars[i]
+        if (i + 1 < len(chars) and c["c"] in _ALEFS and chars[i + 1]["c"] == "\u0644"
+                and abs(c["bbox"][2] - c["bbox"][0]) < 0.01):
+            units.append(("\u0644" + c["c"], chars[i + 1]["bbox"][0]))
+            i += 2
+            continue
+        units.append((c["c"], c["bbox"][0]))
+        i += 1
+    visual = [u for u, _ in sorted(units, key=lambda u: u[1])]
+    text = "".join(reversed(visual))  # units are reversed; multi-char units stay in logical order
+    return _LTR_RUN.sub(lambda m: m.group(0)[::-1], text)
+
+
 def _join_lines(lines: List[str], ocr: bool) -> str:
     """Join a block's lines into one paragraph; keep line-end hyphens attached; drop OCR speckle lines."""
     out = ""
@@ -254,6 +280,10 @@ def extract_pdf(data: bytes) -> Tuple[List[dict], dict]:
             for line in b["lines"]:
                 for s in line["spans"]:
                     s["text"] = _span_text(s)
+                fixed = None if ocr else _line_logical_text(line)  # OCR glyph boxes are approximate
+                if fixed is not None:  # whole line rebuilt; keep it on the first span
+                    for j, s in enumerate(line["spans"]):
+                        s["text"] = fixed if j == 0 else ""
             rect = pymupdf.Rect(b["bbox"])
             center = (rect.tl + rect.br) / 2
             if any(center in tb for tb in table_boxes):
