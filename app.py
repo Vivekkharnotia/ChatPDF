@@ -253,7 +253,8 @@ store: RAGStore = st.session_state.store
 with st.sidebar:
     st.markdown("### ⚙️ AI Settings")
 
-    ai_provider = st.selectbox("🤖 AI Provider", ALL_PROVIDERS, help="Choose how answers are generated")
+    _default_provider = next((i for i, p in enumerate(ALL_PROVIDERS) if p in PROVIDER_ENV_VARS and os.environ.get(PROVIDER_ENV_VARS[p])), 0)
+    ai_provider = st.selectbox("🤖 AI Provider", ALL_PROVIDERS, index=_default_provider, help="Choose how answers are generated")
 
     api_key_input = ""
     if ai_provider in PROVIDER_ENV_VARS:
