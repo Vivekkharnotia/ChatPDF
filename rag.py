@@ -30,6 +30,7 @@ OCR_LANGUAGES = os.environ.get("OCR_LANGUAGES", "eng+ara")
 DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
 STORE_VERSION = 2
 RRF_K = 60
+BM25_WEIGHT = float(os.environ.get("BM25_WEIGHT", "1.0"))  # keyword vote in the fusion (dense = 1.0)
 
 
 # ==================== TEXT NORMALIZATION ====================
@@ -123,6 +124,7 @@ def _table_markdown(rows: List[List[Optional[str]]]) -> str:
 
 
 _ARABIC_LETTER = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
+_AR_DIGIT = re.compile(r"(?<=[\u0600-\u06FF])(?=[0-9])|(?<=[0-9])(?=[\u0600-\u06FF])")
 _LTR_RUN = re.compile(r"[0-9A-Za-z][0-9A-Za-z.,:/%-]*[0-9A-Za-z]|[0-9A-Za-z]")
 
 
@@ -136,6 +138,26 @@ def _fix_rtl_ocr_line(line: str) -> str:
     return _LTR_RUN.sub(lambda m: m.group(0)[::-1], line[::-1])
 
 
+_ALEFS = set("\u0627\u0623\u0625\u0622")
+
+
+def _span_text(span: dict) -> str:
+    """Text of a rawdict span. Fixes the lam-alef ligature (لا, لأ, ...): PDF extraction gives the
+    alef zero width and emits it before the lam, so 'خلال' came back as 'خالل'. Swap such pairs."""
+    chars = span["chars"]
+    out, i = [], 0
+    while i < len(chars):
+        c = chars[i]
+        if (i + 1 < len(chars) and c["c"] in _ALEFS and chars[i + 1]["c"] == "\u0644"
+                and abs(c["bbox"][2] - c["bbox"][0]) < 0.01):
+            out += ["\u0644", c["c"]]
+            i += 2
+            continue
+        out.append(c["c"])
+        i += 1
+    return "".join(out)
+
+
 def _join_lines(lines: List[str], ocr: bool) -> str:
     """Join a block's lines into one paragraph; keep line-end hyphens attached; drop OCR speckle lines."""
     out = ""
@@ -143,6 +165,7 @@ def _join_lines(lines: List[str], ocr: bool) -> str:
         line = clean_text(line)
         if ocr:
             line = _fix_rtl_ocr_line(line)
+        line = _AR_DIGIT.sub(" ", line)  # 'عام142' -> 'عام 142' (bidi extraction drops these spaces)
         if not line or (ocr and sum(ch.isalnum() for ch in line) < 3):
             continue
         out = out + line if out.endswith("-") else f"{out} {line}" if out else line
@@ -224,10 +247,13 @@ def extract_pdf(data: bytes) -> Tuple[List[dict], dict]:
             except Exception:
                 pass  # table detection is best-effort
 
-        d = page.get_text("dict", flags=flags, textpage=textpage)
+        d = page.get_text("rawdict", flags=flags, textpage=textpage)
         for b in d["blocks"]:
             if b.get("type") != 0:
                 continue
+            for line in b["lines"]:
+                for s in line["spans"]:
+                    s["text"] = _span_text(s)
             rect = pymupdf.Rect(b["bbox"])
             center = (rect.tl + rect.br) / 2
             if any(center in tb for tb in table_boxes):
@@ -482,6 +508,7 @@ def search(
     doc_filter: Optional[List[str]] = None,
     min_score: float = 0.0,
     reranker: Optional[CrossEncoder] = None,
+    bm25_weight: Optional[float] = None,
 ) -> List[dict]:
     """Dense + BM25 fused with Reciprocal Rank Fusion, optionally cross-encoder reranked.
 
@@ -505,11 +532,12 @@ def search(
 
     fused = {i: 1.0 / (RRF_K + r + 1) for r, i in enumerate(dense_rank)}
     query_tokens = tokenize(query)
-    if hybrid and store.bm25 is not None and query_tokens:
+    w = BM25_WEIGHT if bm25_weight is None else bm25_weight
+    if hybrid and store.bm25 is not None and query_tokens and w > 0:
         bm25 = np.asarray(store.bm25.get_scores(query_tokens))
         bm25_rank = [int(i) for i in np.argsort(-bm25) if allowed[i] and bm25[i] > 0]
         for r, i in enumerate(bm25_rank):
-            fused[i] = fused.get(i, 0.0) + 1.0 / (RRF_K + r + 1)
+            fused[i] = fused.get(i, 0.0) + w / (RRF_K + r + 1)
 
     ranked = sorted(fused, key=fused.get, reverse=True)
 
