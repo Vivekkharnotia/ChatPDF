@@ -1,0 +1,213 @@
+"""ChatPDF evaluation: retrieval quality, answer quality and honest abstention.
+
+Runs the app's real pipeline (extract_pdf → chunk_blocks → build_indexes → search) on the
+synthetic corpus in eval/corpus and the question set in eval/questions.json.
+
+    python eval/make_corpus.py                  # once: build the test PDFs
+    python eval/run_eval.py                     # retrieval + abstention + extractive answers
+    GROQ_API_KEY=... python eval/run_eval.py --llm groq   # also score LLM answers and citations
+    python eval/run_eval.py --bm25-only         # no embedding model needed (offline smoke test)
+
+Writes eval/results.md, eval/results.json and eval/per_question.csv.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import rag  # noqa: E402
+from rag import RAGStore, build_indexes, chunk_blocks, extract_pdf, file_hash, search, tokenize  # noqa: E402
+
+K = 6                     # app default "Number of Results"
+FLOOR_DENSE = 0.35        # app default "Minimum Relevance"
+FLOOR_RERANK = 0.15       # app default with the reranker on
+
+
+def norm(s: str) -> str:
+    s = unicodedata.normalize("NFKC", s or "").lower()
+    return re.sub(r"\s+", " ", s)
+
+
+def answer_ok(text: str, expected: list[str]) -> bool:
+    t = norm(text).replace(",", "")
+    return all(norm(e).replace(",", "") in t for e in expected)
+
+
+def hit_rank(results: list[dict], doc: str, page: int) -> int | None:
+    for i, r in enumerate(results):
+        if r["doc"] == doc and r["page"] == page:
+            return i
+    return None
+
+
+def build_store(corpus: Path) -> RAGStore:
+    store = RAGStore()
+    for pdf in sorted(corpus.glob("*.pdf")):
+        data = pdf.read_bytes()
+        blocks, info = extract_pdf(data)
+        chunks, cmeta = chunk_blocks(blocks)
+        store.add_document(pdf.name, chunks, {"sha1": file_hash(data), **info}, cmeta)
+    return store
+
+
+def bm25_search(store: RAGStore, query: str, k: int) -> list[dict]:
+    toks = tokenize(query)
+    if not toks:
+        return []
+    scores = np.asarray(store.bm25.get_scores(toks))
+    order = [int(i) for i in np.argsort(-scores) if scores[i] > 0][:k]
+    return [{"doc": store.doc_names[i], "page": store.chunk_meta[i].get("page"), "text": store.chunks[i],
+             "score": float(scores[i])} for i in order]
+
+
+def pct(x: float) -> str:
+    return f"{100 * x:.1f}%"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--corpus", default=str(HERE / "corpus"))
+    ap.add_argument("--questions", default=str(HERE / "questions.json"))
+    ap.add_argument("--bm25-only", action="store_true", help="skip the embedding model (offline smoke test)")
+    ap.add_argument("--no-rerank", action="store_true", help="skip the cross-encoder configuration")
+    ap.add_argument("--llm", choices=["none", "groq"], default="none", help="also generate answers with an LLM")
+    args = ap.parse_args()
+
+    questions = json.loads(Path(args.questions).read_text(encoding="utf-8"))
+    answerable = [q for q in questions if q["doc"]]
+    unanswerable = [q for q in questions if not q["doc"]]
+
+    t0 = time.time()
+    store = build_store(Path(args.corpus))
+    model = reranker = None
+    if args.bm25_only:
+        from rank_bm25 import BM25Okapi
+        store.bm25 = BM25Okapi([tokenize(store.index_text(i)) or [""] for i in range(len(store.chunks))])
+    else:
+        model = rag.load_embedding_model()
+        build_indexes(store, model)
+        if not args.no_rerank:
+            reranker = rag.load_reranker()
+    print(f"Indexed {len(store.documents)} PDFs → {len(store.chunks)} chunks in {time.time() - t0:.1f}s")
+
+    configs = {"BM25 only": lambda q: bm25_search(store, q, K)}
+    if model is not None:
+        configs["Dense only"] = lambda q: search(store, model, q, K, hybrid=False)
+        configs["Hybrid (RRF)"] = lambda q: search(store, model, q, K, hybrid=True)
+        if reranker is not None:
+            configs["Hybrid + rerank"] = lambda q: search(store, model, q, K, hybrid=True, reranker=reranker)
+
+    rows, per_q = [], []
+    for name, fn in configs.items():
+        ranks, tag_hits, latency = [], defaultdict(list), []
+        for q in answerable:
+            t = time.time()
+            res = fn(q["q"])
+            latency.append(time.time() - t)
+            r = hit_rank(res, q["doc"], q["page"])
+            ranks.append(r)
+            for tag in q["tags"]:
+                tag_hits[tag].append(r == 0)
+            per_q.append({"config": name, "id": q["id"], "question": q["q"], "rank": "" if r is None else r + 1,
+                          "top_doc": res[0]["doc"] if res else "", "top_page": res[0]["page"] if res else ""})
+        n = len(ranks)
+        row = {
+            "config": name,
+            "hit@1": sum(r == 0 for r in ranks) / n,
+            "hit@3": sum(r is not None and r < 3 for r in ranks) / n,
+            "hit@6": sum(r is not None for r in ranks) / n,
+            "mrr": sum(1 / (r + 1) for r in ranks if r is not None) / n,
+            "latency_ms": 1000 * float(np.mean(latency)),
+            "by_tag": {t: sum(v) / len(v) for t, v in tag_hits.items()},
+        }
+        rows.append(row)
+
+    # Honest abstention: with the app's evidence floor, does it refuse what isn't there and answer what is?
+    abst = None
+    if model is not None:
+        use_rr = reranker is not None
+        floor = FLOOR_RERANK if use_rr else FLOOR_DENSE
+
+        def floored(q):
+            return search(store, model, q, K, hybrid=True, min_score=floor, reranker=reranker)
+
+        refused_unans = sum(not floored(q["q"]) for q in unanswerable)
+        refused_ans = sum(not floored(q["q"]) for q in answerable)
+        abst = {"setup": f"Hybrid{' + rerank' if use_rr else ''}, floor {floor}",
+                "correct_refusals": refused_unans / len(unanswerable),
+                "false_refusals": refused_ans / len(answerable)}
+
+    # Answer quality (extractive fallback, and optionally an LLM) on the best available setup
+    answers = {}
+    best_fn = list(configs.values())[-1]
+    from providers import NOT_FOUND, build_context, simple_local_answer  # noqa: E402
+    gens = {"Extractive (no LLM)": lambda q, ctx: simple_local_answer(q, ctx)}
+    if args.llm == "groq":
+        from providers import stream_groq
+        key = os.environ.get("GROQ_API_KEY", "")
+        if not key:
+            sys.exit("Set GROQ_API_KEY to use --llm groq")
+        gens["Groq LLM"] = lambda q, ctx: "".join(stream_groq(q, ctx, key))
+    for gname, gen in gens.items():
+        correct = cited_right = n_cited = 0
+        for q in answerable:
+            res = best_fn(q["q"])
+            ctx, used = build_context(res)
+            ans = gen(q["q"], ctx) if ctx else NOT_FOUND
+            correct += answer_ok(ans, q["answer"])
+            nums = {int(m) for m in re.findall(r"\[(\d+)\]", ans)}
+            if nums:
+                n_cited += 1
+                cited_right += any(1 <= m <= len(res) and res[m - 1]["doc"] == q["doc"] and res[m - 1]["page"] == q["page"]
+                                   for m in nums)
+            if gname != "Extractive (no LLM)":
+                time.sleep(0.4)
+        answers[gname] = {"correct": correct / len(answerable),
+                          "citation_accuracy": (cited_right / n_cited) if n_cited else None}
+
+    # ---- report ----
+    model_name = getattr(rag, "EMBEDDING_MODEL_NAME", "?") if model is not None else "none (BM25 only)"
+    md = [f"# ChatPDF evaluation results\n",
+          f"- Corpus: {len(store.documents)} PDFs, {len(store.chunks)} chunks (English, tables, scanned/OCR, Arabic)",
+          f"- Questions: {len(answerable)} answerable + {len(unanswerable)} unanswerable",
+          f"- Embedding model: `{model_name}` · k = {K}\n",
+          "## Retrieval (does the right page come back?)\n",
+          "| Setup | Hit@1 | Hit@3 | Hit@6 | MRR | Avg latency |", "|---|---|---|---|---|---|"]
+    for r in rows:
+        md.append(f"| {r['config']} | {pct(r['hit@1'])} | {pct(r['hit@3'])} | {pct(r['hit@6'])} | {r['mrr']:.3f} | {r['latency_ms']:.0f} ms |")
+    tags = ["text", "table", "ocr", "en", "ar", "cross", "paraphrase"]
+    md += ["\n### Hit@1 by question type\n", "| Setup | " + " | ".join(tags) + " |", "|---" * (len(tags) + 1) + "|"]
+    for r in rows:
+        md.append(f"| {r['config']} | " + " | ".join(pct(r["by_tag"][t]) if t in r["by_tag"] else "–" for t in tags) + " |")
+    if abst:
+        md += ["\n## Honest abstention (evidence floor)\n", "| Setup | Correct refusals (unanswerable) | False refusals (answerable) |",
+               "|---|---|---|", f"| {abst['setup']} | {pct(abst['correct_refusals'])} | {pct(abst['false_refusals'])} |"]
+    md += ["\n## Answers (best retrieval setup)\n", "| Generator | Contains the right answer | Citation points to the right page |", "|---|---|---|"]
+    for g, a in answers.items():
+        md.append(f"| {g} | {pct(a['correct'])} | {pct(a['citation_accuracy']) if a['citation_accuracy'] is not None else '–'} |")
+    out = "\n".join(md) + "\n"
+    (HERE / "results.md").write_text(out, encoding="utf-8")
+    (HERE / "results.json").write_text(json.dumps({"retrieval": rows, "abstention": abst, "answers": answers,
+                                                   "model": model_name}, indent=2), encoding="utf-8")
+    with open(HERE / "per_question.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(per_q[0].keys()))
+        w.writeheader()
+        w.writerows(per_q)
+    print(out)
+
+
+if __name__ == "__main__":
+    main()
