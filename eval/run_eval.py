@@ -206,13 +206,13 @@ def main() -> None:
                                       "false_refusals": sum(top[q["id"]] < f for q in answerable) / len(answerable)}
                                      for f in grid]
 
-    # Answers end to end, through the app's default pipeline (hybrid, no reranker, default floor):
+    # Answers end to end, through the app's default pipeline (dense, no reranker, default floor):
     # does the answer contain the fact, cite the right page, and refuse when the PDFs don't say?
     answers = {}
     from providers import NOT_FOUND, build_context, simple_local_answer  # noqa: E402
     if model is not None:
         def pipeline(q):
-            return search(store, model, q, K, hybrid=True, min_score=FLOOR_DENSE)
+            return search(store, model, q, K, hybrid=False, min_score=FLOOR_DENSE)
     else:
         pipeline = configs["BM25 only"]
     gens = {"Extractive (no LLM)": lambda q, ctx: simple_local_answer(q, ctx)}
@@ -286,7 +286,7 @@ def main() -> None:
     if abst:
         md += ["\n## Honest abstention (evidence floor)\n", "| Setup | Correct refusals (unanswerable) | False refusals (answerable) |",
                "|---|---|---|", f"| {abst['setup']} | {pct(abst['correct_refusals'])} | {pct(abst['false_refusals'])} |"]
-    md += ["\n## Answers end to end (app defaults: hybrid, no reranker, floor " + str(FLOOR_DENSE) + ")\n",
+    md += ["\n## Answers end to end (app defaults: dense, no reranker, floor " + str(FLOOR_DENSE) + ")\n",
            "| Generator | Contains the right answer | Citation points to the right page | Refuses unanswerable | Wrongly refuses answerable |",
            "|---|---|---|---|---|"]
     for g, a in answers.items():
