@@ -100,6 +100,26 @@ ChatPDF/
 
 ---
 
+## Evaluation
+
+Measured on a fixed test set: 7 PDFs (English prose, price tables, a scanned invoice, Arabic text and an Arabic scan) and 69 labelled questions. 49 have an answer on a known page; 20 deliberately don't (most are near misses, such as the dam's *building cost* when the report gives only its capacity). Every number comes from [`eval/run_eval.py`](eval/run_eval.py), which runs on GitHub Actions ([`eval.yml`](.github/workflows/eval.yml)). Full tables and tuning sweeps: [`eval/results.md`](eval/results.md).
+
+| Retrieval setup | Right page first (Hit@1) | Right page in top 3 | MRR | Latency (CPU) |
+|---|---|---|---|---|
+| BM25 only (keywords) | 85.7% | 91.8% | 0.893 | <1 ms |
+| **Dense only (bge-m3), app default** | **95.9%** | **100%** | **0.976** | ~0.2 s |
+| Hybrid (RRF, BM25 weight 0.5) | 91.8% | 95.9% | 0.949 | ~0.2 s |
+| Dense/hybrid + bge-reranker-v2-m3 | 95.9% | 100% | 0.976 | several s |
+
+**What the evaluation changed**
+
+1. **Arabic scans came back reversed.** Tesseract stores Arabic OCR text in visual order, so `شهادة ضمان` was extracted as `نامض ةداهش`. Fixed in `extract_pdf`. Arabic Hit@1: 75% → 100%.
+2. **The lam-alef ligature broke Arabic words.** The text layer gave `خالل` for `خلال` and `األمطار` for `الأمطار`. Fixed by reading character positions and swapping the zero-width alef back after the lam. Digits glued to Arabic words (`عام142`) are separated too.
+3. **The old reranker made results worse.** `mmarco-mMiniLMv2` dropped Hit@1 to 91.8% and Arabic to 50%. It was replaced by `bge-reranker-v2-m3`.
+4. **Keyword search pulled answers to the wrong page.** At equal weight it scored 25% on cross-language questions (English question, Arabic PDF). Halving its weight doubled that, and dense alone did better still, even on exact codes like SKUs and email addresses (100% for both). Dense is now the default; hybrid stays as an option.
+
+**Still open:** a similarity floor can't reliably detect unanswerable questions. The best reranker floor refuses 60% of them while wrongly refusing 8% of real ones (see the sweep in `results.md`). Refusal therefore relies on the LLM being instructed to answer only from the sources. That is measured by `run_eval.py --llm groq` and runs in CI once a `GROQ_API_KEY` repository secret is set. One word in the Arabic scan (`سنتان`) is misread by Tesseract itself, which is why one Arabic OCR question still misses.
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -107,7 +127,7 @@ ChatPDF/
 | UI | Streamlit (with `st.write_stream`) |
 | PDF parsing | PyMuPDF (+ Tesseract OCR, optional) |
 | Embeddings | sentence-transformers (`BAAI/bge-m3`) |
-| Reranker (optional) | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` |
+| Reranker (optional) | `BAAI/bge-reranker-v2-m3` |
 | Dense index | FAISS (CPU, inner-product) |
 | Sparse index | rank-bm25 |
 | LLMs | Ollama · Groq · HuggingFace · Together AI · local extractive |
@@ -167,7 +187,7 @@ Open the URL Streamlit prints (typically `http://localhost:8501`).
    - *Groq / HF / Together* for cloud free tiers (paste key or set env var).
    - *Simple Extraction* needs nothing.
 2. Upload one or more PDFs — the app chunks, embeds, and builds both indexes.
-3. Hybrid search (dense + BM25 via RRF) is on by default; enable **Rerank** for extra precision. **Minimum Relevance** is the evidence floor — below it the app says it couldn't find the answer.
+3. Dense retrieval is the default (it scored best in `eval/`); tick **Hybrid search** to also fuse in BM25 keyword ranking; enable **Rerank** for the most accurate results (slow without a GPU). **Minimum Relevance** is the evidence floor — below it the app says it couldn't find the answer.
 4. (Optional) Pick a subset of documents under **Limit to documents**.
 5. Ask away (English or Arabic). Answers stream live with `[n]` citations, a **Sources** line (document + page), and an expandable source viewer.
 6. **Save Index** to keep the work between sessions — reload it later from the sidebar.
@@ -189,7 +209,8 @@ All settings are optional. Sidebar input wins; environment variable (or `.env`, 
 | `OLLAMA_NUM_CTX` | Ollama context window (tokens) | `8192` |
 | `GROQ_MODEL` / `TOGETHER_MODEL` / `HF_MODEL` | Cloud model overrides | see `.env.example` |
 | `EMBEDDING_MODEL` | sentence-transformers model name | `BAAI/bge-m3` |
-| `RERANKER_MODEL` | Cross-encoder used when *Rerank* is on | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` |
+| `RERANKER_MODEL` | Cross-encoder used when *Rerank* is on | `BAAI/bge-reranker-v2-m3` |
+| `BM25_WEIGHT` | Weight of the keyword ranking in the fusion (dense = 1.0) | `0.5` |
 | `CHUNK_SIZE` | Max words per chunk | `220` |
 | `CHUNK_OVERLAP` | Words shared between adjacent chunks of the same section | `40` |
 | `MAX_CONTEXT_CHARS` | Max characters of sources sent to the LLM | `14000` |
