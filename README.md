@@ -100,6 +100,21 @@ ChatPDF/
 
 ---
 
+## Evaluation
+
+Measured on a fixed test set: 7 PDFs (English prose, price tables, a scanned invoice, Arabic text and an Arabic scan) and 53 labelled questions, 8 of them deliberately unanswerable. Every number below comes from [`eval/run_eval.py`](eval/run_eval.py), which runs on GitHub Actions ([`eval.yml`](.github/workflows/eval.yml)). Full tables: [`eval/results.md`](eval/results.md).
+
+| Retrieval setup | Hit@1 | Hit@6 | MRR |
+|---|---|---|---|
+| BM25 only (keywords) | 84.4% | 93.3% | 0.882 |
+| Dense only (bge-m3) | 95.6% | 100.0% | 0.972 |
+| Hybrid (RRF) | 88.9% | 100.0% | 0.932 |
+| Hybrid + cross-encoder rerank | 93.3% | 95.6% | 0.944 |
+
+- **Answers:** the extractive (no-LLM) answer contains the right fact for 88.9% of answerable questions, and citations point to the correct page 97.6% of the time.
+- **A bug the eval caught:** Arabic lines OCR'd from scanned PDFs came back reversed (`نامض ةداهش` instead of `شهادة ضمان`), so questions about Arabic scans never found their page. After the fix, Arabic Hit@1 went from 75% to 100% and dense Hit@6 from 95.6% to 100%.
+- **Known weak spots:** refusing unanswerable questions works only 62.5% of the time at the default evidence floor, and hybrid fusion loses to dense alone on cross-language (English question, Arabic document) queries. Both are next on the list.
+
 ## Tech Stack
 
 | Layer | Technology |
