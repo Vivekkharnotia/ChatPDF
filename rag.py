@@ -23,13 +23,14 @@ from rank_bm25 import BM25Okapi
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
 EMBEDDING_MODEL_NAME = os.environ.get("EMBEDDING_MODEL", "BAAI/bge-m3")
-RERANKER_MODEL_NAME = os.environ.get("RERANKER_MODEL", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
+RERANKER_MODEL_NAME = os.environ.get("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
 CHUNK_SIZE = int(os.environ.get("CHUNK_SIZE", 220))
 CHUNK_OVERLAP = int(os.environ.get("CHUNK_OVERLAP", 40))
 OCR_LANGUAGES = os.environ.get("OCR_LANGUAGES", "eng+ara")
 DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
 STORE_VERSION = 2
 RRF_K = 60
+BM25_WEIGHT = float(os.environ.get("BM25_WEIGHT", "0.5"))  # keyword vote in the fusion (dense = 1.0)
 
 
 # ==================== TEXT NORMALIZATION ====================
@@ -122,11 +123,75 @@ def _table_markdown(rows: List[List[Optional[str]]]) -> str:
     return "\n".join(lines)
 
 
+_ARABIC_LETTER = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
+_AR_DIGIT = re.compile(r"(?<=[\u0600-\u06FF])(?=[0-9])|(?<=[0-9])(?=[\u0600-\u06FF])")
+_LTR_RUN = re.compile(r"[0-9A-Za-z][0-9A-Za-z.,:/%-]*[0-9A-Za-z]|[0-9A-Za-z]")
+
+
+def _fix_rtl_ocr_line(line: str) -> str:
+    """Tesseract's OCR text layer stores Arabic lines in visual (left-to-right) order, so extraction
+    returns them reversed. Put mostly-Arabic OCR lines back into logical order, keeping
+    numbers and Latin words (which are already left-to-right) the right way round."""
+    letters = [ch for ch in line if ch.isalpha()]
+    if not letters or sum(bool(_ARABIC_LETTER.match(ch)) for ch in letters) / len(letters) < 0.5:
+        return line
+    return _LTR_RUN.sub(lambda m: m.group(0)[::-1], line[::-1])
+
+
+_ALEFS = set("\u0627\u0623\u0625\u0622")
+
+
+def _span_text(span: dict) -> str:
+    """Text of a rawdict span. Fixes the lam-alef ligature (لا, لأ, ...): PDF extraction gives the
+    alef zero width and emits it before the lam, so 'خلال' came back as 'خالل'. Swap such pairs."""
+    chars = span["chars"]
+    out, i = [], 0
+    while i < len(chars):
+        c = chars[i]
+        if (i + 1 < len(chars) and c["c"] in _ALEFS and chars[i + 1]["c"] == "\u0644"
+                and abs(c["bbox"][2] - c["bbox"][0]) < 0.01):
+            out += ["\u0644", c["c"]]
+            i += 2
+            continue
+        out.append(c["c"])
+        i += 1
+    return "".join(out)
+
+
+def _line_logical_text(line: dict) -> Optional[str]:
+    """Rebuild a mostly-Arabic line from glyph positions instead of content-stream order.
+
+    PDF producers (and Tesseract's OCR layer) store right-to-left text in varying orders, so
+    numbers end up in the wrong place ('.2023 ملم في عام 142 ... 186 بلغ'). Positions don't lie:
+    sort glyphs left-to-right (visual order), then convert visual to logical order for an RTL line.
+    The lam-alef ligature is kept as one unit. Returns None for lines that aren't mostly Arabic."""
+    chars = [c for s in line["spans"] for c in s["chars"]]
+    letters = [c["c"] for c in chars if c["c"].isalpha()]
+    if not letters or sum(bool(_ARABIC_LETTER.match(ch)) for ch in letters) / len(letters) < 0.5:
+        return None
+    units, i = [], 0
+    while i < len(chars):
+        c = chars[i]
+        if (i + 1 < len(chars) and c["c"] in _ALEFS and chars[i + 1]["c"] == "\u0644"
+                and abs(c["bbox"][2] - c["bbox"][0]) < 0.01):
+            units.append(("\u0644" + c["c"], chars[i + 1]["bbox"][0]))
+            i += 2
+            continue
+        units.append((c["c"], c["bbox"][0]))
+        i += 1
+    visual = [u for u, _ in sorted(units, key=lambda u: u[1])]
+    text = "".join(reversed(visual))  # units are reversed; multi-char units stay in logical order
+    return _LTR_RUN.sub(lambda m: m.group(0)[::-1], text)
+
+
 def _join_lines(lines: List[str], ocr: bool) -> str:
     """Join a block's lines into one paragraph; keep line-end hyphens attached; drop OCR speckle lines."""
     out = ""
     for line in lines:
         line = clean_text(line)
+        if ocr:
+            line = _fix_rtl_ocr_line(line)
+        line = _AR_DIGIT.sub(" ", line)  # 'عام142' -> 'عام 142' (bidi extraction drops these spaces)
         if not line or (ocr and sum(ch.isalnum() for ch in line) < 3):
             continue
         out = out + line if out.endswith("-") else f"{out} {line}" if out else line
@@ -208,10 +273,17 @@ def extract_pdf(data: bytes) -> Tuple[List[dict], dict]:
             except Exception:
                 pass  # table detection is best-effort
 
-        d = page.get_text("dict", flags=flags, textpage=textpage)
+        d = page.get_text("rawdict", flags=flags, textpage=textpage)
         for b in d["blocks"]:
             if b.get("type") != 0:
                 continue
+            for line in b["lines"]:
+                for s in line["spans"]:
+                    s["text"] = _span_text(s)
+                fixed = None if ocr else _line_logical_text(line)  # OCR glyph boxes are approximate
+                if fixed is not None:  # whole line rebuilt; keep it on the first span
+                    for j, s in enumerate(line["spans"]):
+                        s["text"] = fixed if j == 0 else ""
             rect = pymupdf.Rect(b["bbox"])
             center = (rect.tl + rect.br) / 2
             if any(center in tb for tb in table_boxes):
@@ -466,6 +538,7 @@ def search(
     doc_filter: Optional[List[str]] = None,
     min_score: float = 0.0,
     reranker: Optional[CrossEncoder] = None,
+    bm25_weight: Optional[float] = None,
 ) -> List[dict]:
     """Dense + BM25 fused with Reciprocal Rank Fusion, optionally cross-encoder reranked.
 
@@ -489,16 +562,17 @@ def search(
 
     fused = {i: 1.0 / (RRF_K + r + 1) for r, i in enumerate(dense_rank)}
     query_tokens = tokenize(query)
-    if hybrid and store.bm25 is not None and query_tokens:
+    w = BM25_WEIGHT if bm25_weight is None else bm25_weight
+    if hybrid and store.bm25 is not None and query_tokens and w > 0:
         bm25 = np.asarray(store.bm25.get_scores(query_tokens))
         bm25_rank = [int(i) for i in np.argsort(-bm25) if allowed[i] and bm25[i] > 0]
         for r, i in enumerate(bm25_rank):
-            fused[i] = fused.get(i, 0.0) + 1.0 / (RRF_K + r + 1)
+            fused[i] = fused.get(i, 0.0) + w / (RRF_K + r + 1)
 
     ranked = sorted(fused, key=fused.get, reverse=True)
 
     if reranker is not None:
-        candidates = ranked[: max(k * 3, 20)]
+        candidates = ranked[: max(k * 2, 12)]
         scores = reranker.predict([(query, store.index_text(i)) for i in candidates], show_progress_bar=False)
         probs = np.asarray(scores, dtype="float64")
         if probs.min() < 0 or probs.max() > 1:  # raw logits (models without a sigmoid head)

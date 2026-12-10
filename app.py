@@ -289,16 +289,17 @@ with st.sidebar:
     st.markdown("### 🎯 Retrieval")
     use_hybrid = st.checkbox(
         "Hybrid search (BM25 + dense, RRF)",
-        value=True,
-        help="Fuse keyword (BM25) and semantic rankings with Reciprocal Rank Fusion — better for names, codes and numbers.",
+        value=False,
+        help="Also fuse in keyword (BM25) ranking. Off by default: on the eval/ test set dense retrieval alone scored "
+             "higher, including on exact codes. Try it for keyword-heavy documents.",
     )
     use_reranker = st.checkbox(
         "Rerank with cross-encoder",
         value=False,
-        help="Re-scores the top candidates with a small multilingual cross-encoder. More precise, a bit slower.",
+        help="Re-scores the top candidates with the multilingual bge-reranker-v2-m3. Most accurate setup in eval/, but slow without a GPU.",
     )
     similarity_threshold = st.slider(
-        "Minimum Relevance", 0.0, 1.0, 0.15 if use_reranker else 0.35, 0.05,
+        "Minimum Relevance", 0.0, 1.0, 0.10 if use_reranker else 0.35, 0.05,
         help="Evidence floor. Passages below it are ignored; if none pass, the app says the answer wasn't found.",
     )
     num_results = st.slider("Number of Results", 1, 20, 6)
