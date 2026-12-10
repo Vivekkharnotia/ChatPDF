@@ -122,6 +122,7 @@ def _stream_openai_compatible(url: str, headers: dict, payload: dict) -> Generat
     payload = {**payload, "stream": True}
     with requests.post(url, headers=headers, json=payload, stream=True, timeout=REQUEST_TIMEOUT) as resp:
         resp.raise_for_status()
+        resp.encoding = "utf-8"  # SSE responses carry no charset; requests would fall back to Latin-1 and garble Arabic
         for raw in resp.iter_lines(decode_unicode=True):
             if not raw or not raw.startswith("data: "):
                 continue
@@ -210,6 +211,7 @@ def stream_ollama(
         if resp.status_code == 404:
             raise RuntimeError(f"Ollama model '{model}' not found — run: ollama pull {model}")
         resp.raise_for_status()
+        resp.encoding = "utf-8"  # NDJSON stream has no charset either
         for raw in resp.iter_lines(decode_unicode=True):
             if not raw:
                 continue
