@@ -34,7 +34,7 @@ jobs:
       - name: Run evaluation
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: python eval/run_eval.py --extra-reranker BAAI/bge-reranker-v2-m3 ${GROQ_API_KEY:+--llm groq}
+        run: python eval/run_eval.py --extra-reranker cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 ${GROQ_API_KEY:+--llm groq}
       - name: Commit results
         run: |
           git config user.name "github-actions[bot]"
