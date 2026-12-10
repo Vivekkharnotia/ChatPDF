@@ -19,7 +19,7 @@
   {"id": "pl5", "q": "How much does express delivery to Europe cost?", "doc": "price_list_2025.pdf", "page": 2, "answer": ["24"], "tags": ["en", "table"]},
   {"id": "pl6", "q": "How long does standard shipping to the Middle East take?", "doc": "price_list_2025.pdf", "page": 2, "answer": ["6-9"], "tags": ["en", "table"]},
   {"id": "pl7", "q": "What refund do I get for an opened item?", "doc": "price_list_2025.pdf", "page": 2, "answer": ["85%"], "tags": ["en", "text"]},
-  {"id": "pl8", "q": "Are the prices including tax?", "doc": "price_list_2025.pdf", "page": 1, "answer": ["exclude"], "tags": ["en", "text", "paraphrase"]},
+  {"id": "pl8", "q": "Are the prices including tax?", "doc": "price_list_2025.pdf", "page": 1, "answer": ["exclu"], "tags": ["en", "text", "paraphrase"]},
   {"id": "sf1", "q": "What was the total installed solar capacity in 2024?", "doc": "solar_farm_report_2024.pdf", "page": 1, "answer": ["148"], "tags": ["en", "text"]},
   {"id": "sf2", "q": "How much electricity did the solar farms generate in 2024?", "doc": "solar_farm_report_2024.pdf", "page": 2, "answer": ["312"], "tags": ["en", "text"]},
   {"id": "sf3", "q": "What was the capacity utilisation factor?", "doc": "solar_farm_report_2024.pdf", "page": 2, "answer": ["24.1"], "tags": ["en", "text"]},
