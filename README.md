@@ -2,6 +2,8 @@
 
 > A simple, transparent RAG app. Upload PDFs (English, Arabic, scanned, tables), chat with them, and get grounded answers with document + page citations. Hybrid retrieval, streaming answers, local-only mode, and a vector store that survives restarts — without a heavy framework in sight.
 
+**Live demo:** [vivek-chatpdf.streamlit.app](https://vivek-chatpdf.streamlit.app) (Groq + bge-m3 on Streamlit Community Cloud; the first upload after a cold start takes about a minute while the model loads).
+
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.32%2B-FF4B4B)
 ![License](https://img.shields.io/badge/License-MIT-green)
