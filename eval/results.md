@@ -9,10 +9,10 @@
 | Setup | Hit@1 | Hit@3 | Hit@6 | MRR | Avg latency |
 |---|---|---|---|---|---|
 | BM25 only | 85.7% | 91.8% | 93.9% | 0.893 | 0 ms |
-| Dense only | 95.9% | 100.0% | 100.0% | 0.976 | 178 ms |
-| Hybrid (RRF) | 91.8% | 95.9% | 100.0% | 0.949 | 177 ms |
-| Hybrid + rerank | 95.9% | 100.0% | 100.0% | 0.976 | 6883 ms |
-| Hybrid + mmarco-mMiniLMv2-L12-H384-v1 | 93.9% | 95.9% | 95.9% | 0.949 | 685 ms |
+| Dense only | 95.9% | 100.0% | 100.0% | 0.976 | 124 ms |
+| Hybrid (RRF) | 91.8% | 95.9% | 100.0% | 0.949 | 125 ms |
+| Hybrid + rerank | 95.9% | 100.0% | 100.0% | 0.976 | 3199 ms |
+| Hybrid + mmarco-mMiniLMv2-L12-H384-v1 | 93.9% | 95.9% | 95.9% | 0.949 | 369 ms |
 
 ### Hit@1 by question type
 
