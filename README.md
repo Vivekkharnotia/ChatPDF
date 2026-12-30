@@ -265,3 +265,5 @@ If you find a security issue, please open a private issue rather than a public P
 ## License
 
 [MIT](LICENSE) — free to use, modify, and distribute.
+
+Built by [Vivek Kharnotia](https://github.com/Vivekkharnotia).
